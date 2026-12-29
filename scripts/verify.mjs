@@ -37,7 +37,7 @@ page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon
 
 async function go(hash) {
   await page.goto(BASE + '/' + (hash || ''), { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#app > *', { timeout: 15000 });
+  await page.waitForSelector('#app > section.hero, #app > nav.crumbs, #app > div.notfound', { timeout: 15000 });
   await sleep(120);
 }
 async function text(sel) { return norm(await page.locator(sel).first().innerText()); }
@@ -104,7 +104,6 @@ await sleep(150);
 const findItems = await page.locator('#heroResults .qr-item').count();
 check('히어로 도구 찾기 "마진" 결과', findItems >= 1 && (await page.locator('#heroResults .qr-item a').first().getAttribute('href')) === '#/tool/margin', `items=${findItems}`);
 await page.press('#heroInput', 'Enter');
-await page.waitForFunction(() => location.hash === '#/tool/margin');
 await page.waitForSelector('#mg-price');
 check('히어로 Enter → 마진 도구 이동', (await text('h1')).includes('오픈마켓 마진'), await text('h1'));
 
@@ -119,7 +118,6 @@ const kwHead = norm(await page.locator('#heroResults .qr-head').innerText());
 check('히어로 빠른 키워드 조합 6개', kwTags === 6 && kwHead.includes('6개'), `tags=${kwTags} head=${kwHead}`);
 check('키워드 조합 결과 내용', norm(await page.locator('#heroResults').innerText()).includes('강남 피부과 추천'), '');
 await page.click('#heroResults [data-act="edit-kw"]');
-await page.waitForFunction(() => location.hash === '#/tool/keyword-mix');
 await page.waitForSelector('#kw-a');
 check('키워드 조합기로 시드 전달', (await val('#kw-a')) === '강남, 역삼' && (await val('#kw-c')) === '추천, 예약', `${await val('#kw-a')} | ${await val('#kw-c')}`);
 check('시드 반영 조합 6개', norm(await text('#kw-count')).includes('6개'), await text('#kw-count'));
@@ -133,7 +131,6 @@ await sleep(150);
 const qm = norm(await page.locator('#heroResults').innerText());
 check('히어로 빠른 마진 계산(순이익 8,763원·35.1%)', qm.includes('8,763원') && qm.includes('35.1%'), qm.slice(0, 200));
 await page.click('#heroResults [data-act="open-mg"]');
-await page.waitForFunction(() => location.hash === '#/tool/margin');
 await page.waitForSelector('#mg-price');
 await sleep(150);
 check('마진 계산기로 시드 전달', (await val('#mg-price')) === '25000' && (await val('#mg-ship')) === '3000' && (await text('#mg-profit')) === '8,763원', `${await val('#mg-price')}/${await text('#mg-profit')}`);
@@ -155,15 +152,15 @@ await page.fill('#searchModalInput', '글자');
 await sleep(120);
 check('모달 검색 결과', (await page.locator('#searchModalResults .qr-item').count()) >= 1 && (await page.locator('#searchModalResults .qr-item a').first().getAttribute('href')) === '#/tool/text-counter');
 await page.press('#searchModalInput', 'Enter');
-await page.waitForFunction(() => location.hash === '#/tool/text-counter');
+await page.waitForSelector('#tc-text');
 await sleep(120);
 check('모달 Enter → 도구 이동·모달 닫힘', (await page.locator('#searchModal').isHidden()) && (await text('h1')).includes('글자수'), await text('h1'));
 
 await go('#/tools');
 check('전체 도구 페이지 카드 12개', (await page.locator('#toolsPageGrid .tool-card').count()) === 12);
 await page.click('a.cat-tab[href="#/tools/seller"]');
-await page.waitForFunction(() => location.hash === '#/tools/seller');
-await sleep(120);
+await page.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
+await sleep(150);
 check('셀러 카테고리 페이지 5개', (await page.locator('#toolsPageGrid .tool-card').count()) === 5 && (await text('h1')) === '스마트스토어·쿠팡', await text('h1'));
 await go('#/tool/does-not-exist');
 check('없는 도구 → 안내 화면', norm(await page.locator('#app').innerText()).includes('찾을 수 없어요'));
@@ -394,7 +391,7 @@ console.log('\n[12] 이미지 리사이즈 & WebP/JPG 경량화');
 await go('#/tool/image-resize');
 check('초기 상태: 다운로드 비활성', await page.locator('#ir-download').isDisabled());
 await page.setInputFiles('#ir-file', TEST_IMG);
-await page.waitForFunction(() => document.getElementById('ir-badge').textContent.includes('변환 완료'), null, { timeout: 10000 });
+await page.waitForSelector('#ir-badge:has-text("변환 완료")', { timeout: 10000 });
 check('원본 로드 640×360', (await text('#ir-orig-dim')) === '640 × 360 px', await text('#ir-orig-dim'));
 check('원본 비율 WebP 변환 640×360', (await text('#ir-badge')) === '변환 완료 · 640×360' && (await text('#ir-out-dim')) === '640 × 360 px', `${await text('#ir-badge')} / ${await text('#ir-out-dim')}`);
 const outMeta1 = await text('#ir-out-meta');
@@ -458,7 +455,7 @@ await mpage.evaluate(() => window.scrollTo(0, 0));
 
 // 모바일 내비 클릭 → 셀러 도구
 await mpage.click('.mobile-nav a[data-nav="seller"]');
-await mpage.waitForFunction(() => location.hash === '#/tools/seller');
+await mpage.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
 await sleep(200);
 check('모바일 내비 → 셀러 계산 5개', (await mpage.locator('#toolsPageGrid .tool-card').count()) === 5);
 // 모바일 도구 페이지
@@ -477,7 +474,7 @@ check('모바일 도구 레이아웃 1열 스택', mStacked);
 await mpage.goto(BASE + '/#/tool/image-resize', { waitUntil: 'domcontentloaded' });
 await mpage.waitForSelector('#ir-file');
 await mpage.setInputFiles('#ir-file', TEST_IMG);
-await mpage.waitForFunction(() => document.getElementById('ir-badge').textContent.includes('변환 완료'), null, { timeout: 10000 });
+await mpage.waitForSelector('#ir-badge:has-text("변환 완료")', { timeout: 10000 });
 check('모바일 이미지 도구 동작', (await mpage.locator('#ir-badge').innerText()).includes('변환 완료'));
 const mOverflow3 = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('모바일 이미지 도구 가로 넘침 없음', mOverflow3 <= 1, `overflow=${mOverflow3}px`);
