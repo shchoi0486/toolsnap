@@ -4,3 +4,4 @@ node_modules/
 scripts/verify-result.json
 .DS_Store
 scripts/*.log
+.wrangler/
