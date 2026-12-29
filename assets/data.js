@@ -5,11 +5,11 @@
   TS.BRAND = { name: '툴스냅', en: 'ToolSnap', email: 'seriessnap.co@gmail.com' };
 
   TS.CATEGORIES = [
-    { id: 'all', name: '전체', desc: '셀러·블로거·마케터가 매일 쓰는 무료 도구 12종' },
-    { id: 'seller', name: '스마트스토어·쿠팡', nav: '셀러 계산', desc: '마진·수수료·판매가·부가세·상품명' },
-    { id: 'blog', name: '블로그·SEO', nav: '블로그·SEO', desc: '글자수·키워드·검색 노출·해시태그' },
-    { id: 'ads', name: '광고·마케팅', nav: '광고·유입', desc: 'ROAS·손익분기·UTM·키워드' },
-    { id: 'util', name: '이미지·유틸', nav: '이미지·유틸', desc: '이미지 리사이즈·WebP 경량화' }
+    { id: 'all', name: '전체', tab: '전체', icon: 'grid', desc: '셀러·블로거·마케터가 매일 쓰는 무료 도구 12종' },
+    { id: 'seller', name: '스마트스토어·쿠팡', tab: '셀러', icon: 'bag', desc: '마진·수수료·판매가·부가세·상품명' },
+    { id: 'blog', name: '블로그·SEO', tab: '블로그', icon: 'fileText', desc: '글자수·키워드·검색 노출·해시태그' },
+    { id: 'ads', name: '광고·마케팅', tab: '광고', icon: 'trending', desc: 'ROAS·손익분기·UTM·키워드' },
+    { id: 'util', name: '이미지·유틸', tab: '유틸', icon: 'image', desc: '이미지 리사이즈·WebP 경량화' }
   ];
 
   TS.TOOLS = [
@@ -87,24 +87,32 @@
     }
   ];
 
-  TS.NAV = [
-    { id: 'home', label: '홈', href: '#/' },
-    { id: 'tools', label: '전체 도구', href: '#/tools' },
-    { id: 'seller', label: '셀러 계산', href: '#/tools/seller' },
-    { id: 'blog', label: '블로그·SEO', href: '#/tools/blog' },
-    { id: 'ads', label: '광고·유입', href: '#/tools/ads' }
+  /* 상단(데스크톱) · 하단(모바일) 공통 4탭 */
+  TS.TABS = [
+    { id: 'home', label: '도구홈', href: '#/', icon: 'home' },
+    { id: 'tools', label: '카테고리', href: '#/tools', icon: 'grid' },
+    { id: 'calc', label: '계산기', href: '#/calc', icon: 'calculator' },
+    { id: 'family', label: '패밀리', href: '#/family', icon: 'layers' }
   ];
 
   TS.FAMILY = [
-    { name: 'PlanDesk', ko: '플랜데스크', desc: '가족·팀 일정과 공정을 한눈에 보는 드래그 간트 협업 도구.', url: 'https://plandesk.seriescalc.com/', color: 'blue', icon: 'calendar' },
-    { name: 'AppRadar', ko: '앱레이더', desc: '플레이스토어 리뷰를 별점별로 분석해 앱 틈새 기회를 찾는 레이더.', url: 'https://appradar.seriescalc.com/', color: 'indigo', icon: 'radar' },
-    { name: 'PackLoop', ko: '팩루프', desc: '앱·웹 쇼케이스와 주간 랭킹, 테스터 매칭을 묶은 메이커 플랫폼.', url: 'https://packloop.seriescalc.com/', color: 'violet', icon: 'loop' },
-    { name: '갓생지도', ko: 'Godsaeng Map', desc: '좋은가격 업소·연봉·생활 정보를 지도에서 찾아보는 생활 지도.', url: 'https://www.xn--739ax9lnxl9ti.com/', color: 'emerald', icon: 'map' }
+    { name: 'AppRadar', ko: '앱레이더', short: '스토어 리뷰 별점 분석', desc: '플레이스토어 리뷰를 별점별로 분석해 앱 틈새 기회를 찾는 레이더.', url: 'https://appradar.seriescalc.com/', color: 'indigo', icon: 'radar' },
+    { name: 'PlanDesk', ko: '플랜데스크', short: '일정·공정 간트 협업', desc: '가족·팀 일정과 공정을 한눈에 보는 드래그 간트 협업 도구.', url: 'https://plandesk.seriescalc.com/', color: 'blue', icon: 'calendar' },
+    { name: 'PackLoop', ko: '팩루프', short: '앱 쇼케이스·주간 랭킹', desc: '앱·웹 쇼케이스와 주간 랭킹, 테스터 매칭을 묶은 메이커 플랫폼.', url: 'https://packloop.seriescalc.com/', color: 'violet', icon: 'loop' },
+    { name: '갓생지도', ko: 'Godsaeng Map', short: '생활 정보 지도', desc: '좋은가격 업소·연봉·생활 정보를 지도에서 찾아보는 생활 지도.', url: 'https://www.xn--739ax9lnxl9ti.com/', color: 'emerald', icon: 'map' }
+  ];
+
+  /* 홈 스포트라이트 하단 추천 동선 (도구 id 순서) */
+  TS.FLOWS = [
+    { title: '판매가 정하기', steps: ['margin', 'reverse-price', 'vat'] },
+    { title: '광고 수익 점검', steps: ['ad-roi', 'utm'] },
+    { title: '블로그 글 발행', steps: ['keyword-mix', 'text-counter', 'serp-preview'] }
   ];
 
   var I = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
     arrowRight: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+    chevronRight: '<path d="m9 6 6 6-6 6"/>',
     external: '<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
     download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/>',
@@ -113,6 +121,9 @@
     alert: '<path d="M12 3 2.5 20h19z"/><path d="M12 9v5"/><path d="M12 17h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7h.01"/>',
     grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
+    home: '<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+    calculator: '<rect x="4.5" y="2.5" width="15" height="19" rx="3"/><path d="M8 7h8"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+    bag: '<path d="M5.5 8h13l1 12h-15z"/><path d="M9 8V6.2A3 3 0 0 1 12 3.2a3 3 0 0 1 3 3V8"/>',
     percent: '<path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
     trending: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     layers: '<rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><path d="M17 13v8M13 17h8"/>',
@@ -153,7 +164,7 @@
     return TS.TOOLS.filter(function (t) { return t.cats.indexOf(id) !== -1; });
   };
 
-  /* 자주 쓰는 도구 8개 (홈 바로가기) */
+  /* 자주 쓰는 도구 8개 (홈 4×2 바로가기) */
   TS.SHORTCUTS = [
     { label: '마진 계산기', tool: 'margin' },
     { label: '광고비 ROAS', tool: 'ad-roi' },

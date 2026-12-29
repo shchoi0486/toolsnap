@@ -1,5 +1,5 @@
 /* 툴스냅 라이브 전수 검증 (Playwright)
-   사용: BASE_URL=https://toolsnap.seriescalc.com node scripts/verify.mjs [--shots]
+   사용: BASE_URL=https://toolsnap.seriescalc.com node scripts/verify.mjs
 */
 import { chromium } from '/workspace/.tools/pw/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
@@ -37,7 +37,7 @@ page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon
 
 async function go(hash) {
   await page.goto(BASE + '/' + (hash || ''), { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('#app > section.hero, #app > nav.crumbs, #app > div.notfound', { timeout: 15000 });
+  await page.waitForSelector('#app > section.hero-card, #app > header.page-head, #app > nav.crumbs, #app > div.notfound', { timeout: 15000 });
   await sleep(120);
 }
 async function text(sel) { return norm(await page.locator(sel).first().innerText()); }
@@ -52,51 +52,61 @@ async function checkCopy(sel, expectSubstr, name) {
 }
 
 /* =========================================================
-   A. 홈
+   A. 홈 (모듈형 카드 UI)
    ========================================================= */
 console.log('\n[홈 · 데스크톱]');
 await go('');
-await sleep(500);
-check('홈 타이틀/히어로', (await text('h1')) === '툴스냅', await text('h1'));
-check('자주 쓰는 도구 8개', (await page.locator('.shortcuts .shortcut').count()) === 8);
-check('홈 도구 카드 12개', (await page.locator('#homeToolGrid .tool-card').count()) === 12);
-check('시리즈스냅 패밀리 4개', (await page.locator('.family-grid .family-card').count()) === 4);
-check('스폰서 문의 메일 링크', (await page.locator('.sponsor-card a[href^="mailto:seriessnap.co@gmail.com"]').count()) >= 1);
-check('푸터에 시리즈스냅·이메일만', norm(await page.locator('.footer-bottom').innerText()).includes('시리즈스냅 (SeriesSnap)') && !norm(await page.locator('.site-footer').innerText()).includes('010-'), '');
+await sleep(400);
+check('홈 h1 = 툴스냅', (await text('h1')) === '툴스냅', await text('h1'));
+check('상단 가로 메뉴 없음(헤더 4탭만)', (await page.locator('.main-nav, .mobile-nav').count()) === 0 && (await page.locator('#topTabs a').count()) === 4 && await page.locator('#topTabs').isVisible());
+const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+check('바탕색 라이트 쿨그레이 #F3F5F8', bodyBg === 'rgb(243, 245, 248)', bodyBg);
+check('바로가기 8개(4×2)', (await page.locator('.shortcuts .shortcut').count()) === 8);
+check('업무별 도구 리스트 5개', (await page.locator('#homeToolList .tool-row').count()) === 5);
+check('빠른 계산기 독립 카드', await page.locator('#quickCalc').isVisible());
+check('시리즈스냅 스포트라이트 패밀리 4개', (await page.locator('#familySpotlight .spot-row').count()) === 4);
+check('추천 동선 3줄', (await page.locator('#familySpotlight .flow-row').count()) === 3);
+const footTxt = norm(await page.locator('.site-footer').innerText());
+check('푸터에 시리즈스냅(SeriesSnap)·이메일만', /시리즈스냅\(SeriesSnap\)/.test(footTxt) && footTxt.includes('seriessnap.co@gmail.com') && !/010-|사업자|주소|전화/.test(footTxt), footTxt);
+check('홈에 스폰서·패밀리 카드 구형 클래스 없음', (await page.locator('.sponsor-card, .family-grid, .tool-card').count()) === 0);
 
-// 홈 카테고리 탭 필터
-const visibleHomeCards = () => page.evaluate(() => [...document.querySelectorAll('#homeToolGrid .tool-card')].filter((c) => !c.hidden).length);
-await page.click('#homeToolTabs .cat-tab[data-cat="seller"]');
-check('홈 탭: 스마트스토어·쿠팡 5개', (await visibleHomeCards()) === 5, String(await visibleHomeCards()));
-await page.click('#homeToolTabs .cat-tab[data-cat="blog"]');
-check('홈 탭: 블로그·SEO 5개', (await visibleHomeCards()) === 5, String(await visibleHomeCards()));
-await page.click('#homeToolTabs .cat-tab[data-cat="ads"]');
-check('홈 탭: 광고·마케팅 3개', (await visibleHomeCards()) === 3, String(await visibleHomeCards()));
-await page.click('#homeToolTabs .cat-tab[data-cat="util"]');
-check('홈 탭: 이미지·유틸 1개', (await visibleHomeCards()) === 1, String(await visibleHomeCards()));
-await page.click('#homeToolTabs .cat-tab[data-cat="all"]');
-check('홈 탭: 전체 12개', (await visibleHomeCards()) === 12, String(await visibleHomeCards()));
-
-// 실시간 미니 계산기
-await page.fill('#mc-budget-num', '600000');
-await page.fill('#mc-cpc-num', '500');
-await page.fill('#mc-profit-num', '20000');
+// 업무별 도구 탭 필터 + 검색
+const homeRows = () => page.locator('#homeToolList .tool-row').count();
+await page.click('#homeCatTabs .cat-tab[data-cat="seller"]');
+check('홈 탭: 셀러 5개', (await homeRows()) === 5, String(await homeRows()));
+await page.click('#homeCatTabs .cat-tab[data-cat="blog"]');
+check('홈 탭: 블로그 5개', (await homeRows()) === 5, String(await homeRows()));
+await page.click('#homeCatTabs .cat-tab[data-cat="ads"]');
+check('홈 탭: 광고 3개', (await homeRows()) === 3, String(await homeRows()));
+await page.click('#homeCatTabs .cat-tab[data-cat="util"]');
+check('홈 탭: 유틸 1개', (await homeRows()) === 1, String(await homeRows()));
+await page.click('#homeCatTabs .cat-tab[data-cat="all"]');
+check('홈 탭: 전체 5개(미리보기)', (await homeRows()) === 5, String(await homeRows()));
+await page.fill('#exploreSearch', '부가세');
 await sleep(120);
-let pc1 = norm(await page.locator('#mc-periods .period-card[data-days="1"]').innerText());
-let pc30 = norm(await page.locator('#mc-periods .period-card[data-days="30"]').innerText());
-check('미니계산기 1일(클릭 1,200·지출 600,000원·전환 30건·2.50%)', pc1.includes('1,200회 클릭') && pc1.includes('600,000원') && pc1.includes('30건') && pc1.includes('2.50%'), pc1);
-check('미니계산기 30일(지출 18,000,000원·전환 900건)', pc30.includes('18,000,000원') && pc30.includes('900건') && pc30.includes('36,000회 클릭'), pc30);
-check('미니계산기 손익분기 전환율 2.50%', (await text('#mc-becvr')) === '2.50%', await text('#mc-becvr'));
-// 슬라이더 조작
-await page.evaluate(() => { const el = document.getElementById('mc-budget'); el.value = '1000000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+check('업무별 도구 검색 "부가세"', (await homeRows()) >= 1 && (await page.locator('#homeToolList .tool-row').first().getAttribute('data-tool-row')) === 'vat', String(await homeRows()));
+await page.fill('#exploreSearch', '');
+await page.dispatchEvent('#exploreSearch', 'input');
+await sleep(80);
+check('검색어 비우면 전체 5개 복귀', (await homeRows()) === 5, String(await homeRows()));
+await page.fill('#exploreSearch', 'zzzz없음');
+await sleep(120);
+check('검색 결과 없음 안내', await page.locator('#exploreEmpty').isVisible());
+await page.fill('#exploreSearch', '');
+await page.dispatchEvent('#exploreSearch', 'input');
+
+// 빠른 계산기 (마진 / 광고비 ROAS)
+check('빠른 계산기 기본 마진 8,763원 · 35.1%', (await text('#qc-margin-profit')) === '8,763원' && (await text('#qc-margin-rate')) === '35.1%' && (await text('#qc-margin-fee')) === '1,237원', `${await text('#qc-margin-profit')} / ${await text('#qc-margin-rate')} / ${await text('#qc-margin-fee')}`);
+await page.fill('#qc-price', '30000');
 await sleep(100);
-check('미니계산기 슬라이더 → 숫자 동기화', (await val('#mc-budget-num')) === '1000000', await val('#mc-budget-num'));
-pc1 = norm(await page.locator('#mc-periods .period-card[data-days="1"]').innerText());
-check('슬라이더 변경 반영(1일 클릭 2,000회)', pc1.includes('2,000회 클릭'), pc1);
-await checkCopy('#mc-copy', '1일: 지출 1,000,000원', '미니계산기 결과 복사');
-await page.click('#mc-reset');
+check('빠른 계산기 판매가 30,000 반영(13,516원)', (await text('#qc-margin-profit')) === '13,516원' && (await text('#qc-margin-fee')) === '1,484원', `${await text('#qc-margin-profit')} / ${await text('#qc-margin-fee')}`);
+await page.click('#qcMode [data-qc="roas"]');
 await sleep(100);
-check('미니계산기 초기화', (await val('#mc-budget-num')) === '300000', await val('#mc-budget-num'));
+check('빠른 계산기 ROAS 7일 140건 · 3.33%', (await text('#qc-roas-conv')) === '140건' && (await text('#qc-roas-cvr')) === '3.33%' && norm(await text('#qc-roas-note')).includes('2,100,000원'), `${await text('#qc-roas-conv')} / ${await text('#qc-roas-cvr')} / ${await text('#qc-roas-note')}`);
+await page.fill('#qc-budget', '600000');
+await sleep(100);
+check('빠른 계산기 예산 60만 → 7일 280건·4,200,000원', (await text('#qc-roas-conv')) === '280건' && norm(await text('#qc-roas-note')).includes('4,200,000원'), await text('#qc-roas-conv'));
+await page.click('#qcMode [data-qc="margin"]');
 
 // 히어로: 도구 찾기
 await page.fill('#heroInput', '마진');
@@ -136,7 +146,7 @@ await sleep(150);
 check('마진 계산기로 시드 전달', (await val('#mg-price')) === '25000' && (await val('#mg-ship')) === '3000' && (await text('#mg-profit')) === '8,763원', `${await val('#mg-price')}/${await text('#mg-profit')}`);
 
 /* =========================================================
-   B. 공통: 테마/검색 모달/전체 도구 페이지
+   B. 공통: 테마/검색 모달/카테고리·계산기·패밀리 탭
    ========================================================= */
 console.log('\n[공통 UI]');
 await go('');
@@ -157,11 +167,21 @@ await sleep(120);
 check('모달 Enter → 도구 이동·모달 닫힘', (await page.locator('#searchModal').isHidden()) && (await text('h1')).includes('글자수'), await text('h1'));
 
 await go('#/tools');
-check('전체 도구 페이지 카드 12개', (await page.locator('#toolsPageGrid .tool-card').count()) === 12);
+check('전체 도구 페이지 리스트 12개', (await page.locator('#toolsPageGrid .tool-row').count()) === 12 && (await text('h1')) === '전체 도구');
+check('전체 도구 페이지 카테고리 아이콘 탭 5개', (await page.locator('#toolsCatTabs .cat-tab').count()) === 5);
+await page.fill('#toolsSearch', 'utm');
+await sleep(120);
+check('전체 도구 검색 "utm"', (await page.locator('#toolsPageGrid .tool-row').count()) === 1 && (await page.locator('#toolsPageGrid .tool-row').first().getAttribute('data-tool-row')) === 'utm');
 await page.click('a.cat-tab[href="#/tools/seller"]');
 await page.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
 await sleep(150);
-check('셀러 카테고리 페이지 5개', (await page.locator('#toolsPageGrid .tool-card').count()) === 5 && (await text('h1')) === '스마트스토어·쿠팡', await text('h1'));
+check('셀러 카테고리 페이지 5개', (await page.locator('#toolsPageGrid .tool-row').count()) === 5 && (await text('h1')) === '스마트스토어·쿠팡', await text('h1'));
+
+await go('#/calc');
+check('계산기 탭 페이지', (await text('h1')) === '계산기' && (await page.locator('#quickCalc').isVisible()) && (await page.locator('#moreCalcs .tool-row').count()) === 3);
+await go('#/family');
+check('패밀리 탭 페이지', (await text('h1')) === '시리즈스냅 패밀리' && (await page.locator('.family-row').count()) === 4 && (await page.locator('#flowCard .flow-row').count()) === 3);
+check('패밀리 문의 메일 링크', (await page.locator('.contact-card a[href^="mailto:seriessnap.co@gmail.com"]').count()) >= 1);
 await go('#/tool/does-not-exist');
 check('없는 도구 → 안내 화면', norm(await page.locator('#app').innerText()).includes('찾을 수 없어요'));
 
@@ -423,7 +443,7 @@ check('이미지 도구 초기화', (await text('#ir-badge')) === '이미지 대
 console.log('\n[스크린샷 · 모바일]');
 fs.mkdirSync(SHOTS, { recursive: true });
 await go('');
-await sleep(600);
+await sleep(500);
 await page.screenshot({ path: path.join(SHOTS, '01-home-desktop.png'), fullPage: true });
 await go('#/tool/margin');
 await sleep(300);
@@ -437,40 +457,106 @@ const mpage = await mctx.newPage();
 mpage.setDefaultTimeout(15000);
 mpage.on('console', (m) => { if (m.type() === 'error') errors.console.push('mobile: ' + m.text().slice(0, 300)); });
 mpage.on('pageerror', (e) => errors.pageerror.push('mobile: ' + e.message.slice(0, 300)));
+mpage.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon.ico')) errors.http.push('mobile ' + r.status() + ' ' + r.url()); });
 await mpage.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
-await mpage.waitForSelector('#homeToolGrid .tool-card');
-await sleep(600);
+await mpage.waitForSelector('#homeToolList .tool-row');
+await sleep(500);
 const mOverflow = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('모바일(390) 홈 가로 넘침 없음', mOverflow <= 1, `overflow=${mOverflow}px`);
-check('모바일 하단 내비 노출', await mpage.locator('.mobile-nav').isVisible());
-check('모바일 바로가기 8개 노출', (await mpage.locator('.shortcuts .shortcut').count()) === 8);
-await mpage.screenshot({ path: path.join(SHOTS, '02-home-mobile.png'), fullPage: false });
-await mpage.evaluate(() => document.getElementById('home-adcalc').scrollIntoView({ block: 'start' }));
-await sleep(400);
-await mpage.screenshot({ path: path.join(SHOTS, '04-mobile-mini-calc.png'), fullPage: false });
-await mpage.evaluate(() => document.getElementById('home-tools').scrollIntoView({ block: 'start' }));
-await sleep(400);
-await mpage.screenshot({ path: path.join(SHOTS, '05-mobile-tools.png'), fullPage: false });
-await mpage.evaluate(() => window.scrollTo(0, 0));
+check('모바일 하단 4탭 바 노출', (await mpage.locator('.bottom-nav').isVisible()) && (await mpage.locator('.bottom-nav a').count()) === 4);
+check('모바일 상단 가로 메뉴 숨김', !(await mpage.locator('.top-tabs').isVisible()) && (await mpage.locator('.main-nav, .mobile-nav').count()) === 0);
+check('모바일 바로가기 8개(4×2)', (await mpage.locator('.shortcuts .shortcut').count()) === 8);
+const navBox = await mpage.locator('.bottom-nav').boundingBox();
+check('모바일 하단 바 화면 하단 고정', !!navBox && Math.abs((navBox.y + navBox.height) - 844) <= 2, JSON.stringify(navBox));
+const scTops = await mpage.evaluate(() => { const els = [...document.querySelectorAll('.shortcuts .shortcut')]; return [Math.round(els[0].getBoundingClientRect().top), Math.round(els[4].getBoundingClientRect().top)]; });
+check('바로가기 4열×2행 배치', scTops[1] > scTops[0] + 40, JSON.stringify(scTops));
+await mpage.screenshot({ path: path.join(SHOTS, 'm01-home-top.png') });
 
-// 모바일 내비 클릭 → 셀러 도구
-await mpage.click('.mobile-nav a[data-nav="seller"]');
+// 모바일 빠른 계산기
+await mpage.evaluate(() => { const el = document.getElementById('quickCalc'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 64); });
+await sleep(300);
+await mpage.fill('#qc-price', '39800');
+await mpage.fill('#qc-cost', '18000');
+await sleep(150);
+const mProfit = await mpage.locator('#qc-margin-profit').innerText();
+check('모바일 빠른 계산기 마진 동작(16,831원·42.3%)', mProfit === '16,831원' && (await mpage.locator('#qc-margin-rate').innerText()) === '42.3%', `${mProfit} / ${await mpage.locator('#qc-margin-rate').innerText()}`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm02-home-calc.png') });
+
+// 모바일 업무별 도구 카드
+await mpage.evaluate(() => { const el = document.getElementById('toolExplore'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 64); });
+await sleep(300);
+await mpage.click('#homeCatTabs .cat-tab[data-cat="blog"]');
+await sleep(150);
+check('모바일 업무별 도구 탭 → 블로그 5개', (await mpage.locator('#homeToolList .tool-row').count()) === 5);
+await mpage.screenshot({ path: path.join(SHOTS, 'm03-home-explore.png') });
+await mpage.click('#homeCatTabs .cat-tab[data-cat="all"]');
+
+// 모바일 스포트라이트
+await mpage.evaluate(() => { const el = document.getElementById('familySpotlight'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 64); });
+await sleep(300);
+await mpage.screenshot({ path: path.join(SHOTS, 'm04-home-family.png') });
+await mpage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+await sleep(300);
+await mpage.screenshot({ path: path.join(SHOTS, 'm05-home-bottom.png') });
+const mOverflow0 = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 홈 끝까지 가로 넘침 없음', mOverflow0 <= 1, `overflow=${mOverflow0}px`);
+const footerVisible = await mpage.evaluate(() => { const f = document.querySelector('.site-footer'); const r = f.getBoundingClientRect(); const n = document.querySelector('.bottom-nav').getBoundingClientRect(); return r.bottom <= n.top + 2 || window.scrollY + window.innerHeight >= document.body.scrollHeight - 2; });
+check('모바일 푸터가 하단 바에 가리지 않음', footerVisible);
+const netGap = await mpage.evaluate(() => { const f = document.querySelector('.footer-line').getBoundingClientRect(); const n = document.querySelector('.bottom-nav').getBoundingClientRect(); return Math.round(n.top - f.bottom); });
+check('푸터 글자가 하단 바 위에 노출', netGap >= 0, `gap=${netGap}`);
+
+// 모바일 하단 탭 이동
+await mpage.evaluate(() => window.scrollTo(0, 0));
+await mpage.click('.bottom-nav a[data-tab="calc"]');
+await mpage.waitForSelector('#quickCalc');
+await sleep(200);
+check('하단 탭 → 계산기', (await mpage.locator('h1').first().innerText()) === '계산기' && await mpage.locator('.bottom-nav a[data-tab="calc"]').evaluate((el) => el.classList.contains('is-active')));
+await mpage.click('#qcMode [data-qc="roas"]');
+await sleep(120);
+check('계산기 탭 ROAS 전환 동작', (await mpage.locator('#qc-roas-conv').innerText()) === '140건');
+const mOvCalc = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 계산기 탭 가로 넘침 없음', mOvCalc <= 1, `overflow=${mOvCalc}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm06-calc-tab.png') });
+
+await mpage.click('.bottom-nav a[data-tab="tools"]');
+await mpage.waitForSelector('#toolsPageGrid .tool-row');
+await sleep(200);
+check('하단 탭 → 카테고리 12개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 12 && (await mpage.locator('h1').first().innerText()) === '전체 도구');
+await mpage.screenshot({ path: path.join(SHOTS, 'm07-tools-tab.png') });
+await mpage.click('a.cat-tab[data-cat="seller"]');
 await mpage.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
 await sleep(200);
-check('모바일 내비 → 셀러 계산 5개', (await mpage.locator('#toolsPageGrid .tool-card').count()) === 5);
-// 모바일 도구 페이지
+check('모바일 카테고리 → 셀러 5개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 5);
+
+await mpage.click('.bottom-nav a[data-tab="family"]');
+await mpage.waitForSelector('.family-row');
+await sleep(200);
+check('하단 탭 → 패밀리 4개', (await mpage.locator('.family-row').count()) === 4 && (await mpage.locator('h1').first().innerText()) === '시리즈스냅 패밀리');
+await mpage.screenshot({ path: path.join(SHOTS, 'm08-family-tab.png') });
+await mpage.click('.bottom-nav a[data-tab="home"]');
+await mpage.waitForSelector('#quickCalc');
+await sleep(150);
+check('하단 탭 → 도구홈', (await mpage.locator('h1').first().innerText()) === '툴스냅');
+
+// 모바일 도구 페이지 + 실제 계산 동작
 await mpage.goto(BASE + '/#/tool/margin', { waitUntil: 'domcontentloaded' });
 await mpage.waitForSelector('#mg-price');
 await sleep(300);
 const mOverflow2 = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('모바일 마진 도구 가로 넘침 없음', mOverflow2 <= 1, `overflow=${mOverflow2}px`);
-check('모바일 마진 결과 표시', (await mpage.locator('#mg-profit').innerText()) === '8,263원');
+check('모바일 마진 결과 표시', (await mpage.locator('#mg-profit').innerText()) === '8,263원', await mpage.locator('#mg-profit').innerText());
+await mpage.fill('#mg-price', '30000');
+await sleep(150);
+check('모바일 마진 계산 동작(판매가 30,000 → 13,016원)', (await mpage.locator('#mg-profit').innerText()) === '13,016원', await mpage.locator('#mg-profit').innerText());
 const mStacked = await mpage.evaluate(() => {
   const inP = document.querySelector('.tool-layout > .panel').getBoundingClientRect();
   const outP = document.querySelector('.tool-layout > .result-panel').getBoundingClientRect();
   return outP.top >= inP.bottom - 1;
 });
 check('모바일 도구 레이아웃 1열 스택', mStacked);
+await mpage.screenshot({ path: path.join(SHOTS, 'm09-tool-margin.png') });
+const mOverlap = await mpage.evaluate(() => { const btn = document.querySelector('.result-panel'); const r = btn.getBoundingClientRect(); return r.width > 0; });
+check('모바일 결과 패널 렌더', mOverlap);
 await mpage.goto(BASE + '/#/tool/image-resize', { waitUntil: 'domcontentloaded' });
 await mpage.waitForSelector('#ir-file');
 await mpage.setInputFiles('#ir-file', TEST_IMG);
