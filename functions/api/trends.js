@@ -15,6 +15,15 @@ const NEWS_FEEDS = [
   { category: 'IT·과학', path: 'SCIENCE' },
   { category: '사회', path: 'NATION' }
 ];
+// 구글 뉴스 RSS가 엣지에서 429/503을 줄 때를 대비한 한국 언론사 공개 RSS 대체 소스
+const ALT_FEEDS = [
+  { name: '연합뉴스', category: null, url: 'https://www.yna.co.kr/rss/news.xml' },
+  { name: '연합뉴스 스포츠', category: '스포츠', url: 'https://www.yna.co.kr/rss/sports.xml' },
+  { name: 'SBS 뉴스', category: null, url: 'https://news.sbs.co.kr/news/SectionRssFeed.do?sectionId=01' },
+  { name: '한겨레', category: null, url: 'https://www.hani.co.kr/rss/' },
+  { name: '매일경제', category: null, url: 'https://www.mk.co.kr/rss/30000001/' },
+  { name: '전자신문', category: 'IT·과학', url: 'https://rss.etnews.com/Section901.xml' }
+];
 const MAX_ITEMS = 30;
 const TTL_SECONDS = 600; // 10분
 
@@ -121,11 +130,38 @@ function dedupeKey(title) {
   return String(title || '').toLowerCase().replace(/[\s"'“”‘’·,.!?~\-–—:;()\[\]]/g, '');
 }
 
+async function fetchAltFeed(feed) {
+  const res = await fetchWithTimeout(feed.url, {
+    headers: { 'user-agent': UA, 'accept-language': 'ko-KR,ko;q=0.9', accept: 'application/rss+xml, application/xml, text/xml, */*' }
+  }, 9000);
+  if (!res.ok) throw new Error(feed.name + ': ' + res.status);
+  const xml = await res.text();
+  const out = [];
+  parseRssItems(xml).forEach(function (block) {
+    const title = cleanNewsTitle(xmlPick(block, 'title'));
+    if (!title || !hasKorean(title)) return;
+    out.push({
+      title,
+      topic: title,
+      traffic: '',
+      source: '뉴스',
+      kind: '뉴스 헤드라인',
+      category: feed.category || classify(title),
+      pubDate: toIso(xmlPick(block, 'pubDate')),
+      link: xmlPick(block, 'link'),
+      newsTitle: '',
+      newsSource: feed.name
+    });
+  });
+  return out.slice(0, 10);
+}
+
 async function loadTrends() {
   const feeds = [{ category: null, path: '' }].concat(NEWS_FEEDS);
-  const [trendsRes, newsRes] = await Promise.all([
+  const [trendsRes, newsRes, altRes] = await Promise.all([
     fetchTrends().then(function (v) { return { ok: true, value: v }; }).catch(function (e) { return { ok: false, error: e.message || String(e) }; }),
-    Promise.allSettled(feeds.map(function (f) { return fetchNewsFeed(f); }))
+    Promise.allSettled(feeds.map(function (f) { return fetchNewsFeed(f); })),
+    Promise.allSettled(ALT_FEEDS.map(function (f) { return fetchAltFeed(f); }))
   ]);
 
   const errors = [];
@@ -133,8 +169,13 @@ async function loadTrends() {
   const trendItems = trendsRes.ok ? trendsRes.value : [];
   const newsGroups = [];
   newsRes.forEach(function (r, idx) {
-    if (r.status === 'fulfilled') newsGroups.push(r.value);
-    else errors.push('news[' + idx + ']: ' + (r.reason && r.reason.message ? r.reason.message : String(r.reason)));
+    if (r.status === 'fulfilled') { if (r.value.length) newsGroups.push(r.value); }
+    else errors.push('gnews[' + idx + ']: ' + (r.reason && r.reason.message ? r.reason.message : String(r.reason)));
+  });
+  const altGroups = [];
+  altRes.forEach(function (r, idx) {
+    if (r.status === 'fulfilled') { if (r.value.length) altGroups.push(r.value); }
+    else errors.push('alt[' + (ALT_FEEDS[idx] ? ALT_FEEDS[idx].name : idx) + ']: ' + (r.reason && r.reason.message ? r.reason.message : String(r.reason)));
   });
 
   const seen = new Set();
@@ -146,37 +187,53 @@ async function loadTrends() {
     seen.add(k);
     items.push(it);
   }
+  function roundRobin(groups, limit) {
+    const maxLen = groups.reduce(function (m, g) { return Math.max(m, g.length); }, 0);
+    for (let i = 0; i < maxLen && items.length < limit; i++) {
+      for (let g = 0; g < groups.length && items.length < limit; g++) {
+        if (groups[g][i]) push(groups[g][i]);
+      }
+    }
+  }
 
   // 1) 급상승 검색어 먼저
   trendItems.forEach(push);
 
-  // 2) 뉴스는 피드별 라운드로빈으로 섞어 카테고리가 고루 섞이게
-  const maxLen = newsGroups.reduce(function (m, g) { return Math.max(m, g.length); }, 0);
-  for (let i = 0; i < maxLen && items.length < MAX_ITEMS; i++) {
-    for (let g = 0; g < newsGroups.length && items.length < MAX_ITEMS; g++) {
-      if (newsGroups[g][i]) push(newsGroups[g][i]);
-    }
-  }
+  // 2) 구글 뉴스 헤드라인 (성공한 피드만, 최대 20건까지)
+  roundRobin(newsGroups, Math.min(MAX_ITEMS, trendItems.length + 20));
+
+  // 3) 구글 뉴스가 비거나 부족하면 한국 언론사 공개 RSS로 30건까지 채움
+  if (items.length < MAX_ITEMS) roundRobin(altGroups, MAX_ITEMS);
 
   if (!items.length) {
     throw new Error('급상승·뉴스 소스를 불러오지 못했습니다' + (errors.length ? ' (' + errors.join('; ') + ')' : ''));
   }
 
+  // 어떤 소스가 실제로 쓰였는지 (원본 객체 기준으로 판별)
+  const altSet = new Set();
+  altGroups.forEach(function (g) { g.forEach(function (it) { altSet.add(it); }); });
+  const gnewsSet = new Set();
+  newsGroups.forEach(function (g) { g.forEach(function (it) { gnewsSet.add(it); }); });
+  const usedGnews = items.some(function (it) { return gnewsSet.has(it); });
+  const usedAlt = items.some(function (it) { return altSet.has(it); });
   const ranked = items.map(function (it, i) { return Object.assign({ rank: i + 1 }, it); });
   const now = new Date();
   const p = function (x) { return String(x).padStart(2, '0'); };
+  const sources = ['Google Trends KR 일별 급상승'];
+  if (usedGnews) sources.push('Google News KR 헤드라인');
+  if (usedAlt) sources.push('국내 언론사 공개 RSS (연합뉴스·SBS·한겨레·매일경제·전자신문)');
   return {
     ok: true,
     geo: 'KR',
     date: now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()),
     generatedAt: nowIso(),
-    sources: ['Google Trends KR 일별 급상승', 'Google News KR 헤드라인'],
+    sources,
     counts: {
       total: ranked.length,
       trends: ranked.filter(function (x) { return x.source === '검색어'; }).length,
       news: ranked.filter(function (x) { return x.source === '뉴스'; }).length
     },
-    partial: errors.length > 0,
+    partial: !usedGnews,
     errors: errors.slice(0, 5),
     items: ranked
   };
@@ -184,7 +241,7 @@ async function loadTrends() {
 
 export async function onRequestGet(context) {
   try {
-    const result = await cachedJson('https://toolsnap.seriescalc.com/__edge-cache/trends?geo=KR', TTL_SECONDS, loadTrends);
+    const result = await cachedJson('https://toolsnap.seriescalc.com/__edge-cache/trends?geo=KR&v=3', TTL_SECONDS, loadTrends);
     const data = Object.assign({}, result.data, { cached: !!result.cached });
     return json(data, {
       headers: { 'cache-control': 'public, max-age=120, s-maxage=' + TTL_SECONDS + ', stale-while-revalidate=300' }
