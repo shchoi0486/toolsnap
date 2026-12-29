@@ -39,7 +39,6 @@ functions/api/trends.js          GET /api/trends — 구글 트렌드 KR 일별 
 functions/api/autocomplete.js    GET /api/autocomplete?q= — 네이버 + 구글 실시간 자동완성 연관검색어
 functions/api/naver-status.js    GET /api/naver-status — 네이버 API 키 연동 여부(값은 노출하지 않음)
 functions/api/naver-rank.js      GET /api/naver-rank?q= — 네이버 검색광고 keywordstool 월간 검색량 (키 있을 때만)
-functions/api/naver-search.js    GET /api/naver-search?q= — 네이버 오픈 API 쇼핑·블로그 순위 (키 있을 때만)
 scripts/verify.mjs      Playwright 라이브 전수 검증 스크립트
 scripts/test-image.png  이미지 리사이즈 테스트용 640×360 PNG
 shots/                  검증 스크린샷 (데스크톱 + m01~m15 모바일)
@@ -67,7 +66,7 @@ shots/                  검증 스크린샷 (데스크톱 + m01~m15 모바일)
 10. **부가세(VAT) 계산기** `#/tool/vat` — 일반과세 공급가액↔합계, 간이과세 공급대가 × 부가가치율 × 10%
 11. **해시태그·줄바꿈 정리기** `#/tool/hashtag` — # 일괄 부착, 중복 제거, 인스타 30개 경고
 12. **이미지 리사이즈 & WebP/JPG 경량화** `#/tool/image-resize` — 드래그·선택, 비율·가로폭, Canvas 변환·다운로드
-13. **실시간 급상승·연관 키워드 찾기** `#/tool/keywords-live` — `/api/trends`(구글 트렌드 KR + 구글 뉴스 KR 20~30건) + `/api/autocomplete`(네이버·구글 실시간 자동완성 10~30개) → 태그·전체 복사·CSV·키워드 조합기로 전송. 월간 검색량·쇼핑/블로그 순위는 네이버 API 키 연동 시 자동 활성화(미연동 시 가짜 수치 없이 안내만)
+13. **실시간 급상승·연관 키워드 찾기** `#/tool/keywords-live` — `/api/trends`(구글 트렌드 KR + 구글 뉴스 KR 20~30건) + `/api/autocomplete`(네이버·구글 실시간 자동완성 10~30개) + `/api/naver-rank`(네이버 검색광고 keywordstool: 월간 PC·모바일 검색수, 월간 총 검색수, 월평균 클릭수·CTR, 경쟁정도, 연관 키워드 표 — 정렬·복사·CSV) → 태그·전체 복사·CSV·키워드 조합기로 전송. 히어로 `키워드 조회` 모드에서도 월간 검색량 카드를 바로 표시. 네이버 쇼핑검색 API는 2026-07-31 종료되어 쇼핑 순위는 제공하지 않고, 블로그 순위는 보류
 14. **상품명 금지어·과장광고 점검기** `#/tool/forbidden-check` — 일반 과장·절대표현 / 식품·건강기능식품 질병 예방·치료 / 화장품·의약품 오인 / 의료기기·전문가 추천 / 가격·실적 과장 + 금지 특수문자·중복 어절·붙여쓰기 반복을 하이라이트 진단하고 추천 대안이 담긴 수정안 제시
 15. **상품명·리뷰 단어 빈도 분석기** `#/tool/word-freq` — 어절 토큰화(조사 제거)·불용어·제외어 필터 → 1어절 TOP 30, 2어절 조합 TOP 20, CSV·복사
 16. **오픈마켓 정산일·입금 계산기** `#/tool/settlement-calc` — 스마트스토어(일반/빠른정산)·쿠팡(주정산 70/30·월정산)·G마켓·옥션·11번가·오늘의집. 구매확정일 또는 배송완료일(자동확정 +7/+8일) 기준, 주말·2025~2027 공휴일 반영 입금 예정일 + 예상 수수료·정산액
@@ -82,9 +81,10 @@ shots/                  검증 스크린샷 (데스크톱 + m01~m15 모바일)
 | --- | --- | --- |
 | `GET /api/trends` | 구글 트렌드 KR 일별 급상승 RSS + 구글 뉴스 KR 헤드라인 RSS(종합·경제·연예·스포츠·IT/과학·사회) 실시간 파싱, 10분 캐시 | `{ ok, date, generatedAt, cached, counts, items[20~30]: { rank, title, topic, traffic, source, kind, category, pubDate, link, newsSource } }` |
 | `GET /api/autocomplete?q=키워드&engine=all\|naver\|google` | 네이버(`ac.search.naver.com/nx/ac`) + 구글(`suggestqueries.google.com/complete/search`) 자동완성, 중복 제거 후 최대 30개, 5분 캐시 | `{ ok, q, total, counts:{naver,google,both}, engines, items:[{keyword, engines}], keywords[] }` |
-| `GET /api/naver-status` | 네이버 API 시크릿 존재 여부만 반환(값 미노출) | `{ ok, configured:{ad,openapi}, features, missing[], notice, secrets, endpoints }` |
-| `GET /api/naver-rank?q=키워드` | 네이버 검색광고 `keywordstool` (HMAC 서명) 월간 PC/모바일 검색수·경쟁정도. 키 없으면 `configured:false` | `{ ok, configured, q, items:[{keyword, pc, mobile, total, competition,...}] }` |
-| `GET /api/naver-search?q=키워드` | 네이버 오픈 API `shop.json`·`blog.json` 검색 순위. 키 없으면 `configured:false` | `{ ok, configured, q, shopping[], blog[], totals }` |
+| `GET /api/naver-status` | 네이버 API 시크릿 존재 여부만 반환(값 미노출) | `{ ok, configured:{ad}, features:{monthlySearchVolume}, missing[], notice, notes, secrets, endpoints }` |
+| `GET /api/naver-rank?q=키워드` | 네이버 검색광고 `keywordstool` (HMAC-SHA256 서명, hintKeywords 공백 제거, showDetail=1) 월간 PC/모바일 검색수·합계·월평균 클릭수/CTR·경쟁정도·연관 키워드 상위 50개. 키 없으면 `configured:false` | `{ ok, configured, q, query, count, totalCount, exact, items:[{keyword, pc, mobile, total, competition, compLevel, avgPcClicks, avgMobileClicks, avgClicks, avgPcCtr, avgMobileCtr, avgDepth, exact}] }` |
+
+- 네이버 쇼핑검색 API는 2026-07-31 종료되어 쇼핑 순위 조회(`/api/naver-search`)는 제거했습니다. 블로그 순위 조회는 네이버 개발자센터 검색 API 신규 발급 중단으로 보류 중입니다.
 
 ### 네이버 API 키 연동 (추후 시크릿 등록만 하면 자동 활성화)
 
@@ -96,11 +96,9 @@ WR=../wr-tmp/node_modules/.bin/wrangler
 $WR pages secret put NAVER_AD_API_KEY --project-name toolsnap        # 검색광고 액세스 라이선스
 $WR pages secret put NAVER_AD_SECRET_KEY --project-name toolsnap     # 검색광고 시크릿 키
 $WR pages secret put NAVER_AD_CUSTOMER_ID --project-name toolsnap    # 검색광고 고객 ID
-$WR pages secret put NAVER_CLIENT_ID --project-name toolsnap         # 오픈 API 클라이언트 ID
-$WR pages secret put NAVER_CLIENT_SECRET --project-name toolsnap     # 오픈 API 시크릿
 ```
 
-시크릿 등록 후 재배포하면 `/api/naver-status`의 `configured`가 true로 바뀌고, 실시간 키워드 도구에 월간 검색량 표(검색광고)와 쇼핑·블로그 순위(오픈 API)가 자동으로 표시됩니다. 키가 없는 동안에는 위 실시간 자동완성 연관키워드·구글 트렌드만 보여 주고 "월간 검색량·쇼핑/블로그 순위는 네이버 API 키 연동 시 활성화" 안내만 표기합니다.
+시크릿 등록 후 재배포하면 `/api/naver-status`의 `configured.ad`가 true로 바뀌고, 실시간 키워드 도구와 히어로 키워드 조회에 월간 검색량(PC·모바일)·경쟁정도·월평균 클릭수/CTR·연관 키워드 표가 자동으로 표시됩니다. 키가 없는 동안에는 위 실시간 자동완성 연관키워드·구글 트렌드만 보여 주고 "네이버 검색광고 API가 연동되면 월간 검색량이 표시됩니다" 안내만 표기합니다.
 
 ## 배포 방법
 
@@ -124,5 +122,5 @@ export LD_LIBRARY_PATH=/workspace/.cache/chdeps/lib:$LD_LIBRARY_PATH
 BASE_URL=https://toolsnap.seriescalc.com node scripts/verify.mjs
 ```
 
-- 라이브 `https://toolsnap.seriescalc.com/`에서 Desktop(1440×1000)·Mobile(390×844)으로 홈·검색·미니계산기·탭·18종 도구 전부를 실제 입력/클릭/다운로드까지 검사하고, `/api/trends`·`/api/autocomplete`·`/api/naver-status`·`/api/naver-rank`·`/api/naver-search`를 실제 호출해 HTTP 200 JSON 응답을 확인합니다.
-- 결과: `scripts/verify-result.json`, 스크린샷: `shots/` (데스크톱 `01`,`03`,`04`,`05` + 모바일 `m01`~`m15`)
+- 라이브 `https://toolsnap.seriescalc.com/`에서 Desktop(1440×1000)·Mobile(390×844)으로 홈·검색·미니계산기·탭·18종 도구 전부를 실제 입력/클릭/다운로드까지 검사하고, `/api/trends`·`/api/autocomplete`·`/api/naver-status`·`/api/naver-rank`를 실제 호출해 HTTP 200 JSON 응답과 실제 월간 검색량 표시를 확인합니다.
+- 결과: `scripts/verify-result.json`, 스크린샷: `shots/` (데스크톱 `01`,`03`,`04`,`05` + 모바일 `m01`~`m16`)

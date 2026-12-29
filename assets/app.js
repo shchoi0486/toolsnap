@@ -294,7 +294,7 @@
     };
     var hints = {
       find: '마진 · ROAS · 실시간 키워드 · 금지어 · 정산일 · 글자수 · 카드뉴스 · 부가세',
-      keyword: '네이버·구글 실시간 자동완성에서 연관검색어·롱테일 키워드를 바로 불러와요.',
+      keyword: '네이버·구글 실시간 자동완성 + 네이버 월간 검색량(PC·모바일)·경쟁정도까지 바로 불러와요.',
       margin: '스마트스토어 영세 수수료 4.947% 기준으로 바로 계산해요.'
     };
 
@@ -331,8 +331,104 @@
       location.hash = '#/tool/' + list[0].id;
     }
 
-    /* 키워드 조회 — /api/autocomplete 실시간 연관검색어 */
+    /* 키워드 조회 — /api/autocomplete 실시간 연관검색어 + /api/naver-rank 월간 검색량 */
     var kwSeq = 0, kwTimer = null, kwCache = { q: '', data: null };
+    var hvState = { q: '', data: null, err: null, loading: false, sort: 'rel', seq: 0 };
+    function hvDec(v) { return (v == null || !isFinite(v)) ? '-' : Number(v).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+    function hvPct(v) { return (v == null || !isFinite(v)) ? '-' : (Math.round(v * 10) / 10).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+    function hvNum(n) { return n && n.value != null ? n.value : 0; }
+    function hvSort(items, mode) {
+      var arr = items.slice();
+      if (!mode || mode === 'rel') return arr;
+      arr.sort(function (a, b) {
+        var d = 0;
+        if (mode === 'total') d = hvNum(b.total) - hvNum(a.total);
+        else if (mode === 'pc') d = hvNum(b.pc) - hvNum(a.pc);
+        else if (mode === 'mobile') d = hvNum(b.mobile) - hvNum(a.mobile);
+        if (d !== 0) return d;
+        return hvNum(b.total) - hvNum(a.total);
+      });
+      return arr;
+    }
+    function hvRows(list) {
+      var rows = [['순위', '키워드', '월간 PC 검색수', '월간 모바일 검색수', '월간 총 검색수', '경쟁정도']];
+      list.forEach(function (it, i) { rows.push([i + 1, it.keyword, it.pc.label, it.mobile.label, it.total.label, it.competition]); });
+      return rows;
+    }
+    function renderHeroVol() {
+      var box = document.getElementById('heroVol');
+      if (!box) return;
+      box.removeAttribute('hidden');
+      if (hvState.loading) { box.innerHTML = '<div class="field-hint">네이버 월간 검색량을 불러오는 중…</div>'; return; }
+      if (hvState.err) { box.innerHTML = '<div class="field-hint">네이버 월간 검색량을 불러오지 못했어요: ' + esc(hvState.err) + '</div>'; return; }
+      var r = hvState.data;
+      if (!r) { box.setAttribute('hidden', ''); return; }
+      if (!r.ok) { box.innerHTML = '<div class="field-hint">' + esc(r.notice || '월간 검색량을 불러오지 못했어요.') + '</div>'; return; }
+      var items = r.items || [];
+      if (!items.length) { box.innerHTML = '<div class="field-hint">네이버 검색광고 연관 키워드를 찾지 못했어요.</div>'; return; }
+      var ex = r.exact;
+      var list = hvSort(items, hvState.sort).slice(0, 8);
+      var stats = '';
+      if (ex) {
+        stats = '<div class="qr-vol-stats">' +
+          '<span class="qr-vol-stat">월간 총 검색수<strong>' + esc(ex.total.label) + '</strong></span>' +
+          '<span class="qr-vol-stat">PC<strong>' + esc(ex.pc.label) + '</strong></span>' +
+          '<span class="qr-vol-stat">모바일<strong>' + esc(ex.mobile.label) + '</strong></span>' +
+          '<span class="qr-vol-stat">경쟁정도<strong>' + esc(ex.competition) + '</strong></span>' +
+          '<span class="qr-vol-stat">월평균 클릭수<strong>' + (ex.avgClicks == null ? '-' : hvDec(ex.avgClicks)) + '</strong></span>' +
+          '<span class="qr-vol-stat">월평균 CTR(PC·모바일)<strong>' + hvPct(ex.avgPcCtr) + ' · ' + hvPct(ex.avgMobileCtr) + '</strong></span>' +
+          '</div>';
+      }
+      box.innerHTML = '<div class="qr-vol-head"><span>네이버 월간 검색량 · <b>' + esc(r.q) + '</b></span><span>연관 키워드 ' + Number(r.totalCount || 0).toLocaleString('ko-KR') + '개</span></div>' +
+        stats +
+        '<div class="qr-vol-bar">' +
+          '<select class="select" id="heroVolSort" aria-label="검색량 정렬" style="width:auto;height:32px;font-size:12.5px;border-radius:10px;padding:0 26px 0 10px">' +
+            [['rel', '관련도순'], ['total', '총 검색수순'], ['pc', 'PC 검색수순'], ['mobile', '모바일 검색수순']].map(function (o) { return '<option value="' + o[0] + '"' + (hvState.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select>' +
+          '<span class="qr-vol-actions">' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="heroVolCopy">' + TS.icon('copy') + '표 복사</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="heroVolCsv">' + TS.icon('download') + 'CSV</button>' +
+          '</span>' +
+        '</div>' +
+        '<div class="qr-vol-table"><table class="tbl"><thead><tr><th>#</th><th>키워드</th><th>PC</th><th>모바일</th><th>합계</th><th>경쟁</th></tr></thead><tbody>' +
+          list.map(function (it, i) {
+            return '<tr' + (it.exact ? ' class="is-exact"' : '') + '><td>' + (i + 1) + '</td><td><button type="button" class="kl-kwbtn" data-kw="' + esc(it.keyword) + '">' + esc(it.keyword) + '</button></td><td>' + esc(it.pc.label) + '</td><td>' + esc(it.mobile.label) + '</td><td class="pos">' + esc(it.total.label) + '</td><td><span class="kl-comp kl-comp-' + esc(it.compLevel) + '">' + esc(it.competition) + '</span></td></tr>';
+          }).join('') +
+        '</tbody></table></div>';
+      var sortSel = document.getElementById('heroVolSort');
+      if (sortSel) sortSel.addEventListener('change', function () { hvState.sort = sortSel.value; renderHeroVol(); });
+      var copyBtn = document.getElementById('heroVolCopy');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        TS.copy(hvRows(list).map(function (row) { return row.join('\t'); }).join('\n'), list.length + '개 키워드 검색량을 복사했어요');
+      });
+      var csvBtn = document.getElementById('heroVolCsv');
+      if (csvBtn) csvBtn.addEventListener('click', function () {
+        var csv = '\uFEFF' + hvRows(list).map(function (row) { return row.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+        TS.downloadText('toolsnap-search-volume-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.csv', csv, 'text/csv;charset=utf-8');
+        TS.toast('키워드 검색량 CSV를 내려받았어요');
+      });
+      box.querySelectorAll('.kl-kwbtn').forEach(function (b) {
+        b.addEventListener('click', function () { input.value = b.getAttribute('data-kw'); runKeywordLookup(); });
+      });
+    }
+    function loadHeroVol(raw, seq) {
+      var hv = ++hvState.seq;
+      hvState.q = raw; hvState.data = null; hvState.err = null; hvState.loading = true;
+      renderHeroVol();
+      fetch('/api/naver-rank?q=' + encodeURIComponent(raw), { headers: { accept: 'application/json' } })
+        .then(function (res) { return res.text().then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) { } if (!res.ok || !d) throw new Error((d && (d.notice || d.error)) || ('HTTP ' + res.status)); return d; }); })
+        .then(function (d) {
+          if (hv !== hvState.seq || seq !== kwSeq) return;
+          hvState.data = d; hvState.loading = false;
+          renderHeroVol();
+        })
+        .catch(function (e) {
+          if (hv !== hvState.seq || seq !== kwSeq) return;
+          hvState.err = e.message; hvState.loading = false;
+          renderHeroVol();
+        });
+    }
+
     function runKeywordLookup() {
       var raw = input.value.trim();
       if (!raw) { results.innerHTML = '<div class="qr-empty">시드 키워드를 입력하세요. 예: <b>캠핑의자</b> — 네이버·구글 실시간 연관검색어를 불러와요.</div>'; return; }
@@ -359,7 +455,8 @@
             '<div class="qr-actions">' +
               '<button type="button" class="btn btn-primary btn-sm" data-act="copy-kw">' + TS.icon('copy') + '전체 복사</button>' +
               '<button type="button" class="btn btn-soft btn-sm" data-act="more-kw">' + TS.icon('flame') + '급상승·연관 키워드에서 더 보기</button>' +
-            '</div>';
+            '</div>' +
+            '<div class="qr-vol" id="heroVol" hidden></div>';
           var copyBtn = results.querySelector('[data-act="copy-kw"]');
           if (copyBtn) copyBtn.addEventListener('click', function () { TS.copy(items.map(function (it) { return it.keyword; }).join('\n'), items.length + '개 연관 키워드를 복사했어요'); });
           var moreBtn = results.querySelector('[data-act="more-kw"]');
@@ -370,6 +467,7 @@
           results.querySelectorAll('.kl-tag').forEach(function (b) {
             b.addEventListener('click', function () { input.value = b.getAttribute('data-kw'); runKeywordLookup(); });
           });
+          loadHeroVol(raw, seq);
         })
         .catch(function (e) {
           if (seq !== kwSeq) return;

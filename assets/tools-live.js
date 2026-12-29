@@ -50,7 +50,7 @@
 
   /* =========================================================
      A. 실시간 급상승·연관 키워드 찾기 (keywords-live)
-     — /api/trends + /api/autocomplete (+ 키 연동 시 /api/naver-rank, /api/naver-search)
+     — /api/trends + /api/autocomplete + /api/naver-rank (네이버 검색광고 월간 검색량)
      ========================================================= */
   HTML['keywords-live'] = function () {
     return '' +
@@ -87,8 +87,8 @@
           '</div>' +
         '</div>' +
         '<hr class="divider">' +
-        '<div class="panel-title"><h3>월간 검색량 · 쇼핑/블로그 순위</h3><span class="badge badge-muted" id="kl-naver-badge">확인 중</span></div>' +
-        '<div id="kl-naver-box"><div class="field-hint">네이버 API 연동 상태를 확인하는 중…</div></div>' +
+        '<div class="panel-title"><h3>네이버 월간 검색량</h3><span class="badge badge-muted" id="kl-naver-badge">확인 중</span></div>' +
+        '<div id="kl-naver-box"><div class="field-hint">네이버 검색광고 API 연동 상태를 확인하는 중…</div></div>' +
       '</section>' +
       '</div>';
   };
@@ -97,7 +97,7 @@
     var resultEl = $(root, '#kl-result'), emptyEl = $(root, '#kl-empty'), badge = $(root, '#kl-badge');
     var summaryEl = $(root, '#kl-summary'), tagsEl = $(root, '#kl-tags'), trendsEl = $(root, '#kl-trends');
     var naverBox = $(root, '#kl-naver-box'), naverBadge = $(root, '#kl-naver-badge');
-    var state = { q: '', items: [], data: null, status: null, statusErr: null, trends: [], seq: 0 };
+    var state = { q: '', items: [], data: null, status: null, statusErr: null, trends: [], seq: 0, ad: false, rank: null, rankErr: null, rankLoading: false, rankQ: '', rankSeq: 0, rankSort: 'rel' };
 
     function engineChip(eng) {
       if (eng === 'naver') return '<span class="src-tag n">N</span>';
@@ -128,6 +128,147 @@
       badge.className = 'badge badge-info';
     }
 
+    function rvVal(node) { return node && node.value != null ? node.value : 0; }
+    function fmtDec(v) { return (v == null || !isFinite(v)) ? '-' : fnum(v, 1); }
+    function fmtPct(v) { return (v == null || !isFinite(v)) ? '-' : fnum(v, 1) + '%'; }
+
+    function sortRankItems(items, mode) {
+      var arr = items.slice();
+      if (mode === 'rel' || !mode) return arr;
+      function cmpDesc(fn) {
+        return function (a, b) {
+          var d = fn(b) - fn(a);
+          if (d !== 0) return d;
+          return rvVal(b.total) - rvVal(a.total);
+        };
+      }
+      if (mode === 'total') arr.sort(cmpDesc(function (it) { return rvVal(it.total); }));
+      else if (mode === 'pc') arr.sort(cmpDesc(function (it) { return rvVal(it.pc); }));
+      else if (mode === 'mobile') arr.sort(cmpDesc(function (it) { return rvVal(it.mobile); }));
+      else if (mode === 'clicks') arr.sort(cmpDesc(function (it) { return it.avgClicks || 0; }));
+      else if (mode === 'ctr') arr.sort(cmpDesc(function (it) { return (it.avgPcCtr || 0) + (it.avgMobileCtr || 0); }));
+      else if (mode === 'comp') {
+        var w = { high: 3, mid: 2, low: 1 };
+        arr.sort(cmpDesc(function (it) { return w[it.compLevel] || 0; }));
+      }
+      return arr;
+    }
+
+    function rankCsvRows(list) {
+      var rows = [['순위', '키워드', '월간 PC 검색수', '월간 모바일 검색수', '월간 총 검색수', '월평균 PC 클릭수', '월평균 모바일 클릭수', '월평균 PC CTR(%)', '월평균 모바일 CTR(%)', '경쟁정도', '평균노출순위']];
+      list.forEach(function (it, i) {
+        rows.push([i + 1, it.keyword, it.pc.label, it.mobile.label, it.total.label,
+          it.avgPcClicks == null ? '-' : it.avgPcClicks, it.avgMobileClicks == null ? '-' : it.avgMobileClicks,
+          it.avgPcCtr == null ? '-' : it.avgPcCtr, it.avgMobileCtr == null ? '-' : it.avgMobileCtr,
+          it.competition, it.avgDepth == null ? '-' : it.avgDepth]);
+      });
+      return rows;
+    }
+
+    function renderRankBox() {
+      var box = $(root, '#kl-rank-box');
+      if (!box) return;
+      if (state.rankLoading) {
+        box.innerHTML = '<div class="field-hint">네이버 월간 검색량을 불러오는 중…</div>';
+        return;
+      }
+      if (state.rankErr) {
+        box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(state.rankErr) + '</span></div>';
+        return;
+      }
+      var r = state.rank;
+      if (!r) return;
+      if (!r.ok) {
+        box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(r.notice || '월간 검색량을 불러오지 못했어요.') + '</span></div>';
+        return;
+      }
+      var items = r.items || [];
+      if (!items.length) {
+        box.innerHTML = '<div class="callout info">' + TS.icon('info') + '<span>"' + esc(r.q) + '"에 대한 네이버 검색광고 연관 키워드를 찾지 못했어요. 다른 단어로 다시 시도해 보세요.</span></div>';
+        return;
+      }
+      var ex = r.exact;
+      var html = '';
+      if (ex) {
+        html += '<div class="kl-vol-cards">' +
+          '<div class="kl-vol-card"><span class="kl-vol-k">' + esc(ex.keyword) + ' · 월간 총 검색수</span><strong>' + esc(ex.total.label) + '</strong><span class="kl-vol-sub">PC ' + esc(ex.pc.label) + ' · 모바일 ' + esc(ex.mobile.label) + '</span></div>' +
+          '<div class="kl-vol-card"><span class="kl-vol-k">경쟁정도</span><strong><span class="kl-comp kl-comp-' + esc(ex.compLevel) + '">' + esc(ex.competition) + '</span></strong><span class="kl-vol-sub">평균노출순위 ' + (ex.avgDepth == null ? '-' : esc(String(ex.avgDepth))) + '</span></div>' +
+          '<div class="kl-vol-card"><span class="kl-vol-k">월평균 클릭수</span><strong>' + (ex.avgClicks == null ? '-' : fnum(ex.avgClicks, 1)) + '</strong><span class="kl-vol-sub">PC ' + fmtDec(ex.avgPcClicks) + ' · 모바일 ' + fmtDec(ex.avgMobileClicks) + '</span></div>' +
+          '<div class="kl-vol-card"><span class="kl-vol-k">월평균 클릭률(CTR)</span><strong>' + (ex.avgPcCtr == null && ex.avgMobileCtr == null ? '-' : fnum(((ex.avgPcCtr || 0) + (ex.avgMobileCtr || 0)) / 2, 1) + '%') + '</strong><span class="kl-vol-sub">PC ' + fmtPct(ex.avgPcCtr) + ' · 모바일 ' + fmtPct(ex.avgMobileCtr) + '</span></div>' +
+          '</div>';
+      } else {
+        html += '<div class="callout info">' + TS.icon('info') + '<span>"' + esc(r.q) + '"와 정확히 같은 키워드는 결과에 없지만 연관 키워드 <b>' + fnum(r.totalCount) + '개</b>를 찾았어요.</span></div>';
+      }
+      var sorted = sortRankItems(items, state.rankSort);
+      var sortOpts = [['rel', '관련도순'], ['total', '총 검색수순'], ['pc', 'PC 검색수순'], ['mobile', '모바일 검색수순'], ['clicks', '월평균 클릭수순'], ['ctr', '월평균 CTR순'], ['comp', '경쟁정도순']];
+      html += '<div class="kl-vol-bar">' +
+        '<div class="field-label">연관 키워드 <b>' + fnum(r.totalCount) + '</b>개 중 상위 ' + fnum(items.length) + '개</div>' +
+        '<div class="kl-vol-actions">' +
+          '<label class="kl-sort"><span>정렬</span><select class="select" id="kl-rank-sort" aria-label="검색량 정렬">' +
+            sortOpts.map(function (o) { return '<option value="' + o[0] + '"' + (state.rankSort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+          '</select></label>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="kl-rank-copy">' + TS.icon('copy') + '표 복사</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="kl-rank-kwcopy">키워드만 복사</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="kl-rank-csv">' + TS.icon('download') + 'CSV 저장</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="table-wrap kl-vol-table"><table class="tbl"><thead><tr><th>키워드</th><th>PC</th><th>모바일</th><th>합계</th><th>월평균 클릭<br><span class="kl-th-sub">PC · 모바일</span></th><th>CTR<br><span class="kl-th-sub">PC · 모바일</span></th><th>경쟁</th></tr></thead><tbody>' +
+        sorted.map(function (it, i) {
+          return '<tr' + (it.exact ? ' class="is-exact"' : '') + '>' +
+            '<td class="kl-vol-kw"><span class="kl-vol-idx">' + (i + 1) + '</span><button type="button" class="kl-kwbtn" data-kw="' + esc(it.keyword) + '">' + esc(it.keyword) + '</button>' + (it.exact ? '<span class="kl-exact">시드</span>' : '') + '</td>' +
+            '<td>' + esc(it.pc.label) + '</td><td>' + esc(it.mobile.label) + '</td><td class="pos">' + esc(it.total.label) + '</td>' +
+            '<td>' + fmtDec(it.avgPcClicks) + ' · ' + fmtDec(it.avgMobileClicks) + '</td>' +
+            '<td>' + fmtPct(it.avgPcCtr) + ' · ' + fmtPct(it.avgMobileCtr) + '</td>' +
+            '<td><span class="kl-comp kl-comp-' + esc(it.compLevel) + '">' + esc(it.competition) + '</span></td></tr>';
+        }).join('') +
+      '</tbody></table></div>' +
+      '<div class="note">출처: 네이버 검색광고 API 키워드도구(keywordstool) · 월간 검색수는 PC·모바일 월간 검색수, 클릭수·CTR은 월평균 추정치예요. 키워드를 누르면 그 키워드로 바로 다시 조회합니다.</div>';
+      box.innerHTML = html;
+
+      var sortSel = $(root, '#kl-rank-sort');
+      if (sortSel) sortSel.addEventListener('change', function () { state.rankSort = sortSel.value; renderRankBox(); });
+      var copyBtn = $(root, '#kl-rank-copy');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        var rows = rankCsvRows(sorted).map(function (row) { return row.join('\t'); }).join('\n');
+        TS.copy(rows, sorted.length + '개 키워드 검색량 표를 복사했어요');
+      });
+      var kwBtn = $(root, '#kl-rank-kwcopy');
+      if (kwBtn) kwBtn.addEventListener('click', function () {
+        TS.copy(sorted.map(function (it) { return it.keyword; }).join('\n'), sorted.length + '개 키워드를 복사했어요');
+      });
+      var csvBtn = $(root, '#kl-rank-csv');
+      if (csvBtn) csvBtn.addEventListener('click', function () {
+        downloadCsv('toolsnap-search-volume-' + todayStamp() + '.csv', rankCsvRows(sorted));
+        TS.toast(sorted.length + '개 키워드 검색량 CSV를 내려받았어요');
+      });
+      $$(root, '#kl-rank-box .kl-kwbtn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var kw = b.getAttribute('data-kw');
+          input.value = kw;
+          runSearch(kw);
+          if (window.matchMedia('(max-width: 1024px)').matches) resultEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    }
+
+    function loadRank(q) {
+      if (!state.ad) return;
+      if (state.rankQ === q && state.rank && state.rank.ok) { renderNaverBox(); return; }
+      var seq = ++state.rankSeq;
+      state.rankQ = q;
+      state.rank = null; state.rankErr = null; state.rankLoading = true;
+      renderNaverBox();
+      fetchJson('/api/naver-rank?q=' + encodeURIComponent(q)).then(function (r) {
+        if (seq !== state.rankSeq) return;
+        state.rank = r; state.rankLoading = false;
+        renderNaverBox();
+      }).catch(function (e) {
+        if (seq !== state.rankSeq) return;
+        state.rankErr = e.message; state.rankLoading = false;
+        renderNaverBox();
+      });
+    }
+
     function renderNaverBox() {
       var st = state.status;
       if (state.statusErr) {
@@ -137,69 +278,22 @@
         return;
       }
       if (!st) return;
-      var ad = st.configured && st.configured.ad;
-      var open = st.configured && st.configured.openapi;
-      if (!ad && !open) {
+      var ad = !!(st.configured && st.configured.ad);
+      if (!ad) {
         naverBadge.textContent = '키 미연동';
         naverBadge.className = 'badge badge-muted';
-        naverBox.innerHTML = '<div class="callout info">' + TS.icon('info') + '<span>월간 검색량·쇼핑/블로그 순위는 <b>네이버 API 키 연동 시 활성화</b>됩니다. 지금은 위 실시간 자동완성 연관키워드와 구글 트렌드를 그대로 보여 드려요.</span></div>' +
-          '<div class="note">활성화에 필요한 Cloudflare Pages 시크릿: 월간 검색량 <b>NAVER_AD_API_KEY · NAVER_AD_SECRET_KEY · NAVER_AD_CUSTOMER_ID</b> / 쇼핑·블로그 순위 <b>NAVER_CLIENT_ID · NAVER_CLIENT_SECRET</b></div>';
+        naverBox.innerHTML = '<div class="callout info">' + TS.icon('info') + '<span>네이버 검색광고 API가 연동되면 <b>월간 검색량(PC·모바일)·경쟁정도·연관 키워드</b>가 여기에 바로 표시됩니다. 지금은 위 실시간 자동완성 연관키워드와 급상승 검색어를 그대로 보여 드려요.</span></div>';
         return;
       }
-      naverBadge.textContent = (ad ? '월간 검색량 ON' : '') + (ad && open ? ' · ' : '') + (open ? '순위 ON' : '');
+      naverBadge.textContent = '월간 검색량 ON';
       naverBadge.className = 'badge badge-ok';
       if (!state.q) {
-        naverBox.innerHTML = '<div class="field-hint">키워드를 조회하면 네이버 월간 검색량·쇼핑/블로그 순위를 함께 가져옵니다.</div>';
+        naverBox.innerHTML = '<div class="field-hint">시드 키워드를 조회하면 네이버 월간 검색량·경쟁정도·연관 키워드를 함께 가져옵니다.</div>';
         return;
       }
-      var html = '';
-      if (ad) html += '<div class="kl-naver-block" id="kl-rank-box"><div class="field-hint">월간 검색량 불러오는 중…</div></div>';
-      if (open) html += '<div class="kl-naver-block" id="kl-search-box"><div class="field-hint">쇼핑·블로그 순위 불러오는 중…</div></div>';
-      naverBox.innerHTML = html;
-
-      if (ad) {
-        fetchJson('/api/naver-rank?q=' + encodeURIComponent(state.q)).then(function (r) {
-          var box = $(root, '#kl-rank-box');
-          if (!box) return;
-          if (!r.ok) {
-            box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(r.notice || '월간 검색량을 불러오지 못했어요.') + '</span></div>';
-            return;
-          }
-          box.innerHTML = '<div class="field-label" style="margin-bottom:6px">네이버 월간 검색량 (PC+모바일) <span class="opt">검색광고 keywordstool</span></div>' +
-            '<div class="table-wrap"><table class="tbl"><thead><tr><th>키워드</th><th>PC</th><th>모바일</th><th>합계</th><th>경쟁</th></tr></thead><tbody>' +
-            r.items.slice(0, 12).map(function (it) {
-              return '<tr><td>' + esc(it.keyword) + '</td><td>' + esc(it.pc.label) + '</td><td>' + esc(it.mobile.label) + '</td><td class="pos">' + esc(it.total.label) + '</td><td>' + esc(it.competition) + '</td></tr>';
-            }).join('') + '</tbody></table></div>';
-        }).catch(function (e) {
-          var box = $(root, '#kl-rank-box');
-          if (box) box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(e.message) + '</span></div>';
-        });
-      }
-      if (open) {
-        fetchJson('/api/naver-search?q=' + encodeURIComponent(state.q)).then(function (r) {
-          var box = $(root, '#kl-search-box');
-          if (!box) return;
-          if (!r.ok) {
-            box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(r.notice || '쇼핑·블로그 순위를 불러오지 못했어요.') + '</span></div>';
-            return;
-          }
-          var shop = (r.shopping || []).slice(0, 5).map(function (it) {
-            return '<li><span class="n">' + it.rank + '</span><span class="t">' + esc(it.title) + '</span><span class="kl-price">' + (it.price ? fnum(it.price) + '원' : '가격 정보 없음') + '</span></li>';
-          }).join('');
-          var blog = (r.blog || []).slice(0, 5).map(function (it) {
-            return '<li><span class="n">' + it.rank + '</span><span class="t">' + esc(it.title) + '</span><span class="kl-price">' + esc(it.blogger) + '</span></li>';
-          }).join('');
-          box.innerHTML = '<div class="field-label" style="margin-bottom:6px">쇼핑 검색 순위' + (r.totals && r.totals.shop != null ? ' <span class="opt">총 ' + fnum(r.totals.shop) + '건</span>' : '') + '</div>' +
-            (shop ? '<ul class="kw-result-list">' + shop + '</ul>' : '<div class="field-hint">쇼핑 결과가 없어요.</div>') +
-            '<div class="field-label" style="margin:10px 0 6px">블로그 검색 순위' + (r.totals && r.totals.blog != null ? ' <span class="opt">총 ' + fnum(r.totals.blog) + '건</span>' : '') + '</div>' +
-            (blog ? '<ul class="kw-result-list">' + blog + '</ul>' : '<div class="field-hint">블로그 결과가 없어요.</div>');
-        }).catch(function (e) {
-          var box = $(root, '#kl-search-box');
-          if (box) box.innerHTML = '<div class="callout warn">' + TS.icon('alert') + '<span>' + esc(e.message) + '</span></div>';
-        });
-      }
+      if (!$(root, '#kl-rank-box')) naverBox.innerHTML = '<div class="kl-naver-block" id="kl-rank-box"></div>';
+      renderRankBox();
     }
-
     function runSearch(q) {
       q = String(q == null ? input.value : q).replace(/\s+/g, ' ').trim();
       if (!q) {
@@ -212,6 +306,9 @@
       input.value = q;
       state.q = q;
       var seq = ++state.seq;
+      state.rankSeq++;
+      state.rank = null; state.rankErr = null; state.rankLoading = false; state.rankQ = '';
+      if (state.ad) loadRank(q); else renderNaverBox();
       var engine = engineSel.value;
       setStatus('<div class="field-hint">네이버·구글 실시간 자동완성을 불러오는 중…</div>');
       badge.textContent = '조회 중';
@@ -268,7 +365,9 @@
       fetchJson('/api/naver-status').then(function (d) {
         state.status = d;
         state.statusErr = null;
+        state.ad = !!(d.configured && d.configured.ad);
         renderNaverBox();
+        if (state.ad && state.q && state.rankQ !== state.q && !state.rankLoading) loadRank(state.q);
       }).catch(function (e) {
         state.statusErr = e.message;
         renderNaverBox();
@@ -279,6 +378,7 @@
     engineSel.addEventListener('change', function () { if (input.value.trim()) runSearch(); });
     $(root, '#kl-clear').addEventListener('click', function () {
       input.value = ''; state.q = ''; state.data = null; state.items = []; state.seq++;
+      state.rankSeq++; state.rank = null; state.rankErr = null; state.rankLoading = false; state.rankQ = '';
       setStatus(''); resultEl.setAttribute('hidden', ''); emptyEl.removeAttribute('hidden');
       emptyEl.innerHTML = '<div class="callout info">' + TS.icon('info') + '<span>시드 키워드를 입력하면 네이버·구글 실시간 자동완성에서 <b>연관검색어·롱테일 키워드</b>를 모아 드려요.</span></div>';
       badge.textContent = '대기'; badge.className = 'badge badge-muted';

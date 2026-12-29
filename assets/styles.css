@@ -678,6 +678,44 @@ table.tbl td.neg { color: var(--red); font-weight: 800; }
 .kl-naver-block .kw-result-list li .kl-price { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .kl-naver-block table.tbl { min-width: 380px; }
 
+/* ---------- 네이버 월간 검색량 (naver-rank) ---------- */
+.kl-vol-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.kl-vol-card { background: var(--surface-2); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kl-vol-k { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-vol-card strong { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+.kl-vol-sub { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-vol-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.kl-vol-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kl-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.kl-sort .select { height: 34px; padding: 0 28px 0 10px; font-size: 12.5px; border-radius: 10px; width: auto; }
+.kl-vol-table { max-height: 460px; overflow: auto; }
+.kl-vol-table table.tbl { min-width: 520px; font-size: 12.5px; }
+.kl-vol-table table.tbl th, .kl-vol-table table.tbl td { padding: 8px 7px; }
+.kl-th-sub { font-size: 10px; font-weight: 600; color: var(--faint); }
+.kl-vol-table td.kl-vol-kw { white-space: nowrap; }
+.kl-vol-idx { display: inline-block; min-width: 18px; font-size: 11px; font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+.kl-kwbtn { border: 0; background: transparent; padding: 0; font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; }
+.kl-kwbtn:hover { color: var(--blue-text); text-decoration: underline; }
+.kl-exact { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 800; background: var(--blue-soft); color: var(--blue-text); vertical-align: 1px; }
+.kl-vol-table tr.is-exact td { background: var(--blue-soft); }
+.kl-comp { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+.kl-comp-high { background: var(--red-soft); color: var(--red); }
+.kl-comp-mid { background: var(--amber-soft); color: var(--amber); }
+.kl-comp-low { background: var(--green-soft); color: var(--green); }
+.kl-comp-none { background: var(--surface); color: var(--muted); }
+
+/* 히어로 키워드 조회 월간 검색량 카드 */
+.qr-vol { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.qr-vol-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.qr-vol-head b { color: var(--text); }
+.qr-vol-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+.qr-vol-stat { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.qr-vol-stat strong { color: var(--text); font-size: 15px; font-weight: 800; margin-left: 4px; }
+.qr-vol-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.qr-vol-table { border-radius: 12px; background: var(--surface); max-height: 230px; overflow: auto; }
+.qr-vol-table table.tbl { min-width: 420px; font-size: 12.5px; }
+.qr-vol-table table.tbl th, .qr-vol-table table.tbl td { padding: 7px 9px; }
+
 /* ---------- 금지어 점검 (forbidden-check) ---------- */
 .fc-preview { min-height: 54px; padding: 12px 13px; border-radius: 14px; background: var(--surface-2); font-size: 15px; font-weight: 700; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
 .fc-hl { padding: 1px 4px; border-radius: 6px; font-weight: 800; color: inherit; }
@@ -799,6 +837,11 @@ table.tbl td.neg { color: var(--red); font-weight: 800; }
   .cn-preview { padding: 8px; }
   .kl-tags { max-height: 200px; }
   .trend-list { max-height: 340px; }
+  .kl-vol-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kl-vol-card strong { font-size: 17px; }
+  .kl-vol-bar { align-items: flex-start; }
+  .kl-vol-actions { width: 100%; }
+  .qr-vol-stat strong { font-size: 14px; }
   .tool-head { gap: 11px; }
   .tool-head .tile { width: 44px; height: 44px; border-radius: 14px; }
   .modal { padding-top: 8vh; }
