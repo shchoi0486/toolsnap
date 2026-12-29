@@ -3,109 +3,79 @@
   <url>
     <loc>https://toolsnap.seriescalc.com/</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tools</loc>
+    <loc>https://toolsnap.seriescalc.com/tools</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tools/seller</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/margin</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tools/blog</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/settlement</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tools/ads</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/vat</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tools/util</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/forbidden</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/margin</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/roas</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/ad-roi</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/charcount</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/keyword-mix</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/utm</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/text-counter</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/hashtag</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/title-check</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/resize</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/reverse-price</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/serp</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/discount</loc>
+    <loc>https://toolsnap.seriescalc.com/tool/cardnews</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/utm</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/serp-preview</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/vat</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/hashtag</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://toolsnap.seriescalc.com/#/tool/image-resize</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

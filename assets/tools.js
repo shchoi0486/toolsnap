@@ -1,4 +1,4 @@
-/* 툴스냅 — 12종 실무 도구 렌더/계산 로직 (전부 브라우저 로컬 처리) */
+/* 툴스냅 — 실무 도구 렌더/계산 로직 (전부 브라우저 로컬 처리) */
 (function () {
   var TS = window.TS;
   var HTML = (TS.TOOL_HTML = {});
@@ -357,155 +357,6 @@
   };
 
   /* =========================================================
-     3. 키워드 조합기
-     ========================================================= */
-  function kwParse(text) {
-    var seen = {}, out = [];
-    String(text || '').split(/[\n,]+/).forEach(function (s) {
-      s = s.replace(/\s+/g, ' ').trim();
-      if (!s) return;
-      var k = s.toLowerCase();
-      if (seen[k]) return; seen[k] = 1; out.push(s);
-    });
-    return out;
-  }
-  function kwCombine(a, b, c, opt) {
-    opt = opt || {};
-    var sep = opt.space === false ? '' : ' ';
-    var groups = [a || [], b || [], c || []].filter(function (g) { return g.length > 0; });
-    if (!groups.length || (a.length === 0 && b.length === 0)) return { list: [], total: 0, truncated: false };
-    var results = [];
-    function addProduct(gs) {
-      var idx = new Array(gs.length).fill(0);
-      while (true) {
-        var parts = [], ok = true;
-        for (var i = 0; i < gs.length; i++) { if (idx[i] >= gs[i].length) { ok = false; break; } parts.push(gs[i][idx[i]]); }
-        if (!ok) break;
-        results.push({ term: parts.join(sep), parts: parts.slice() });
-        // increment
-        var p = gs.length - 1;
-        while (p >= 0) { idx[p]++; if (idx[p] < gs[p].length) break; idx[p] = 0; p--; }
-        if (p < 0) break;
-        if (results.length > 20000) break;
-      }
-    }
-    if (a.length && b.length && c.length) {
-      if (opt.includeCore !== false) addProduct([a, b]);
-      addProduct([a, b, c]);
-    } else if (a.length && b.length) {
-      addProduct([a, b]);
-    } else {
-      addProduct(groups);
-    }
-    var seen = {}, list = [], truncated = false;
-    for (var i = 0; i < results.length; i++) {
-      var r = results[i];
-      var key = r.term.toLowerCase();
-      if (opt.dedupe !== false) { if (seen[key]) continue; seen[key] = 1; }
-      list.push(r);
-      if (list.length >= 5000) { truncated = i < results.length - 1; break; }
-    }
-    return { list: list, total: results.length, truncated: truncated };
-  }
-  TS.kwCombine = kwCombine;
-  TS.kwParse = kwParse;
-
-  HTML['keyword-mix'] = function () {
-    return '' +
-      '<div class="tool-layout wide-left">' +
-      '<section class="panel">' +
-        '<div class="panel-title"><h2>키워드 그룹 입력</h2><span class="hint">줄바꿈 또는 쉼표로 구분</span></div>' +
-        '<label class="field"><span class="field-label">그룹 A <span class="opt">지역·대상</span></span>' +
-          '<textarea class="textarea" id="kw-a" rows="3" placeholder="예: 강남, 역삼, 선릉">강남, 역삼&#10;선릉</textarea></label>' +
-        '<label class="field"><span class="field-label">그룹 B <span class="opt">핵심어</span></span>' +
-          '<textarea class="textarea" id="kw-b" rows="3" placeholder="예: 피부과, 레이저">피부과&#10;레이저</textarea></label>' +
-        '<label class="field"><span class="field-label">그룹 C <span class="opt">수식어·행동 (선택)</span></span>' +
-          '<textarea class="textarea" id="kw-c" rows="2" placeholder="예: 추천, 예약, 가격">추천, 예약</textarea></label>' +
-        '<div class="check-row">' +
-          '<label class="check"><input type="checkbox" id="kw-space" checked> 공백 포함 (띄어쓰기)</label>' +
-          '<label class="check"><input type="checkbox" id="kw-core" checked> 핵심 조합(A+B)도 함께</label>' +
-          '<label class="check"><input type="checkbox" id="kw-dedupe" checked> 중복 제거</label>' +
-        '</div>' +
-        '<div class="action-row">' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="kw-reset">' + TS.icon('refresh') + '초기화</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="kw-example">예시 넣기</button>' +
-        '</div>' +
-        '<div class="note">A×B(핵심)와 A×B×C(롱테일) 조합을 만듭니다. C가 비어 있으면 A×B만 생성합니다. 그룹 안 중복 단어는 자동으로 정리됩니다.</div>' +
-      '</section>' +
-      '<section class="panel result-panel" aria-live="polite">' +
-        '<div class="panel-title"><h3>생성된 조합 <span class="kw-count" id="kw-count"></span></h3>' +
-          '<span class="badge badge-muted" id="kw-badge">대기</span></div>' +
-        '<ul class="kw-result-list" id="kw-list"></ul>' +
-        '<div class="note" id="kw-limit-note" hidden></div>' +
-        '<div class="action-row">' +
-          '<button type="button" class="btn btn-primary btn-sm" id="kw-copy">' + TS.icon('copy') + '전체 복사</button>' +
-          '<button type="button" class="btn btn-soft btn-sm" id="kw-csv">' + TS.icon('download') + 'CSV 다운로드</button>' +
-        '</div>' +
-      '</section>' +
-      '</div>';
-  };
-  INIT['keyword-mix'] = function (root) {
-    var state = { list: [] };
-    function render() {
-      var a = kwParse($(root, '#kw-a').value), b = kwParse($(root, '#kw-b').value), c = kwParse($(root, '#kw-c').value);
-      var res = kwCombine(a, b, c, { space: $(root, '#kw-space').checked, includeCore: $(root, '#kw-core').checked, dedupe: $(root, '#kw-dedupe').checked });
-      state.list = res.list;
-      $(root, '#kw-count').innerHTML = '· <strong>' + fnum(res.list.length) + '개</strong>';
-      var badge = $(root, '#kw-badge');
-      if (!res.list.length) { badge.textContent = '그룹을 입력하세요'; badge.className = 'badge badge-muted'; }
-      else { badge.textContent = fnum(res.list.length) + '개 조합'; badge.className = 'badge badge-info'; }
-      var shown = res.list.slice(0, 300);
-      $(root, '#kw-list').innerHTML = shown.length ? shown.map(function (r, i) {
-        return '<li><span class="n">' + (i + 1) + '</span><span class="t">' + esc(r.term) + '</span><button type="button" class="link-btn kw-one" data-copy="' + esc(r.term) + '">복사</button></li>';
-      }).join('') : '<li><span class="t" style="color:var(--muted);font-weight:500">그룹 A와 B에 단어를 입력하면 조합이 만들어집니다.</span></li>';
-      var note = $(root, '#kw-limit-note');
-      if (res.list.length > 300 || res.truncated) {
-        note.removeAttribute('hidden');
-        note.textContent = (res.truncated ? '조합이 5,000개를 넘어 앞 5,000개만 생성했습니다. ' : '') + '화면에는 앞 300개만 표시하지만 복사·CSV에는 ' + fnum(res.list.length) + '개 전체가 들어갑니다.';
-      } else note.setAttribute('hidden', '');
-    }
-    function csv() {
-      var lines = ['키워드,그룹A,그룹B,그룹C'];
-      state.list.forEach(function (r) {
-        var parts = r.parts || [r.term];
-        var q = function (s) { return '"' + String(s || '').replace(/"/g, '""') + '"'; };
-        lines.push([q(r.term), q(parts[0] || ''), q(parts[1] || ''), q(parts[2] || '')].join(','));
-      });
-      TS.downloadText('toolsnap-keywords-' + todayStamp() + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8');
-      TS.toast('CSV 파일을 내려받았어요 (' + fnum(state.list.length) + '개)');
-    }
-    var seed = TS.store.get('ts:kwseed');
-    if (seed) {
-      TS.store.remove('ts:kwseed');
-      $(root, '#kw-a').value = (seed.a || []).join(', ');
-      $(root, '#kw-b').value = (seed.b || []).join(', ');
-      $(root, '#kw-c').value = (seed.c || []).join(', ');
-      $(root, '#kw-space').checked = seed.space !== false;
-    }
-    $$(root, '#kw-a, #kw-b, #kw-c').forEach(function (el) { el.addEventListener('input', render); });
-    $$(root, '#kw-space, #kw-core, #kw-dedupe').forEach(function (el) { el.addEventListener('change', render); });
-    $(root, '#kw-list').addEventListener('click', function (e) {
-      var b = e.target.closest('.kw-one');
-      if (b) TS.copy(b.getAttribute('data-copy'), '키워드를 복사했어요');
-    });
-    $(root, '#kw-copy').addEventListener('click', function () {
-      if (!state.list.length) return TS.toast('복사할 조합이 없어요');
-      TS.copy(state.list.map(function (r) { return r.term; }).join('\n'), state.list.length + '개 조합을 복사했어요');
-    });
-    $(root, '#kw-csv').addEventListener('click', function () {
-      if (!state.list.length) return TS.toast('내려받을 조합이 없어요');
-      csv();
-    });
-    $(root, '#kw-reset').addEventListener('click', function () {
-      $(root, '#kw-a').value = ''; $(root, '#kw-b').value = ''; $(root, '#kw-c').value = ''; render(); TS.toast('입력을 비웠어요');
-    });
-    $(root, '#kw-example').addEventListener('click', function () {
-      $(root, '#kw-a').value = '강남, 역삼\n선릉'; $(root, '#kw-b').value = '피부과\n레이저'; $(root, '#kw-c').value = '추천, 예약'; render();
-    });
-    render();
-  };
-
-  /* =========================================================
      4. 블로그 글자수·키워드 밀도 분석기
      ========================================================= */
   var TC_SAMPLE = '스마트스토어를 처음 시작하면 가장 먼저 부딪히는 문제가 마진 계산입니다. 판매가에서 수수료와 배송비를 빼고 나면 생각보다 남는 돈이 적기 때문입니다. 오늘은 초보 셀러도 5분 만에 따라 할 수 있는 마진 계산 방법과 수수료율을 낮추는 팁을 정리해 드립니다. 광고비까지 더하면 손익분기점은 더 높아집니다.';
@@ -598,155 +449,6 @@
     $(root, '#tc-clear').addEventListener('click', function () { $(root, '#tc-text').value = ''; calc(); $(root, '#tc-text').focus(); });
     $(root, '#tc-example').addEventListener('click', function () { $(root, '#tc-text').value = TC_SAMPLE; calc(); });
     $(root, '#tc-copy').addEventListener('click', function () { calc(); TS.copy(lastText, '분석 결과를 복사했어요'); });
-    calc();
-  };
-
-  /* =========================================================
-     5. 상품명·제목 길이 & 중복·금칙어 점검기
-     ========================================================= */
-  var TITLE_BANNED = ['최고', '최상', '최저가', '100%', '완치', '만능', '유일무이', '유일', '1위', '최초', '특효', '부작용 없음', '무조건', '영구', '절대', '보장', '파격', '세계최고', '국내최고', '전세계', '인기폭발', '강력추천'];
-  function analyzeTitle(title) {
-    var len = Array.from(title).length;
-    var cleanSpaces = title.replace(/\s/g, '');
-    var lenNoSpace = Array.from(cleanSpaces).length;
-    var tokens = (title.toLowerCase().match(/[가-힣]{2,}|[a-z]{2,}[a-z0-9]*/g) || []);
-    var counts = {}, dups = [];
-    tokens.forEach(function (w) { counts[w] = (counts[w] || 0) + 1; });
-    Object.keys(counts).forEach(function (w) { if (counts[w] > 1) dups.push({ word: w, count: counts[w] }); });
-    var banned = TITLE_BANNED.filter(function (b) { return title.indexOf(b) !== -1; });
-    var specialMap = {}, specialRe = /[^가-힣a-zA-Z0-9\s,.()\[\]/+\-&%°]/g, m;
-    while ((m = specialRe.exec(title)) !== null) { specialMap[m[0]] = (specialMap[m[0]] || 0) + 1; }
-    var specials = Object.keys(specialMap).map(function (s) { return { ch: s, count: specialMap[s] }; });
-    var badSpace = /^\s|\s$|\s{2,}/.test(title);
-    // 정리 제안
-    var suggested = title.replace(specialRe, '').replace(/\s+/g, ' ').trim();
-    var st = suggested.split(' ').filter(Boolean), dedup = [];
-    st.forEach(function (w) { if (!dedup.length || dedup[dedup.length - 1].toLowerCase() !== w.toLowerCase()) dedup.push(w); });
-    suggested = dedup.join(' ');
-    return { len: len, lenNoSpace: lenNoSpace, dups: dups, banned: banned, specials: specials, badSpace: badSpace, suggested: suggested };
-  }
-  function truncByWidth(text, limit) {
-    var units = 0, out = '', cut = false;
-    var arr = Array.from(text);
-    for (var i = 0; i < arr.length; i++) {
-      var ch = arr[i], code = ch.codePointAt(0);
-      var w = (code >= 0x1100 && (code <= 0x11FF || (code >= 0x2E80 && code <= 0xA4CF) || (code >= 0xAC00 && code <= 0xD7A3) || (code >= 0xF900 && code <= 0xFAFF) || (code >= 0xFF00 && code <= 0xFF60))) ? 1 : (ch === ' ' ? 0.35 : 0.55);
-      if (units + w > limit) { cut = true; break; }
-      units += w; out += ch;
-    }
-    return { shown: cut ? out.replace(/\s+$/, '') + '…' : text, cut: cut, shownChars: Array.from(out).length, totalChars: arr.length };
-  }
-  TS.truncByWidth = truncByWidth;
-
-  HTML['title-check'] = function () {
-    var sample = '강남 피부과 최고의 레이저 시술 100% 만족 보장!! 추천';
-    return '' +
-      '<div class="tool-layout">' +
-      '<section class="panel">' +
-        '<div class="panel-title"><h2>상품명·제목 입력</h2>' +
-          '<span><button type="button" class="link-btn" id="th-example">예시</button> · <button type="button" class="link-btn" id="th-clear">비우기</button></span></div>' +
-        '<label class="field"><span class="field-label">제목 <span class="opt">입력 즉시 점검</span></span>' +
-          '<input class="input" id="th-title" type="text" maxlength="200" value="' + esc(sample) + '" placeholder="상품명 또는 블로그 제목을 입력하세요" style="text-align:left"></label>' +
-        '<div class="gauge" id="th-gauge-naver"><div class="gauge-head"><span>네이버 쇼핑 권장 50자 이내 (최대 100자)</span><span id="th-naver-count">0자</span></div><div class="gauge-track"><i id="th-naver-bar"></i></div></div>' +
-        '<div class="gauge" id="th-gauge-coupang" style="margin-top:10px"><div class="gauge-head"><span>쿠팡 권장 100자 이내</span><span id="th-coupang-count">0자</span></div><div class="gauge-track"><i id="th-coupang-bar"></i></div></div>' +
-        '<div class="field-hint" id="th-len-note" style="margin-top:8px"></div>' +
-        '<hr class="divider">' +
-        '<div class="note">권장 길이는 검색결과 노출과 등록 정책을 기준으로 한 참고값입니다. 과장·주의 표현은 표시광고법과 플랫폼 정책에 따라 제재될 수 있으니 실제 등록 전 최종 확인하세요.</div>' +
-      '</section>' +
-      '<section class="panel result-panel" aria-live="polite">' +
-        '<div class="panel-title"><h3>진단 결과</h3><span class="badge badge-muted" id="th-badge">대기</span></div>' +
-        '<div id="th-checks"></div>' +
-        '<div class="suggest-box" id="th-suggest" hidden><div class="field-label" style="margin-bottom:4px">정리 제안 <button type="button" class="link-btn" id="th-suggest-copy">복사</button></div><div id="th-suggest-text"></div></div>' +
-        '<div class="action-row">' +
-          '<button type="button" class="btn btn-primary btn-sm" id="th-copy">' + TS.icon('copy') + '진단 결과 복사</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" id="th-apply" disabled>정리 제안 적용</button>' +
-        '</div>' +
-      '</section>' +
-      '</div>';
-  };
-  INIT['title-check'] = function (root) {
-    var lastText = '';
-    function item(iconName, cls, title, badgeCls, badgeText, desc, extra) {
-      return '<div class="check-item"><span class="ci-icon" style="color:' + (cls === 'ok' ? 'var(--green)' : cls === 'warn' ? 'var(--amber)' : cls === 'bad' ? 'var(--red)' : 'var(--muted)') + '">' + TS.icon(iconName) + '</span>' +
-        '<div class="ci-body"><div class="ci-title"><span>' + title + '</span><span class="badge ' + badgeCls + '">' + badgeText + '</span></div>' +
-        (desc ? '<div class="ci-desc">' + desc + '</div>' : '') + (extra || '') + '</div></div>';
-    }
-    function calc() {
-      var title = $(root, '#th-title').value;
-      var r = analyzeTitle(title);
-      var gN = $(root, '#th-gauge-naver'), gC = $(root, '#th-gauge-coupang');
-      var barN = $(root, '#th-naver-bar'), barC = $(root, '#th-coupang-bar');
-      barN.style.setProperty('--w', Math.min(100, (r.len / 100) * 100) + '%');
-      barC.style.setProperty('--w', Math.min(100, (r.len / 100) * 100) + '%');
-      gN.className = 'gauge' + (r.len > 100 ? ' bad' : r.len > 50 ? ' warn' : '');
-      gC.className = 'gauge' + (r.len > 100 ? ' bad' : '');
-      $(root, '#th-naver-count').textContent = r.len + '자';
-      $(root, '#th-coupang-count').textContent = r.len + '자';
-      $(root, '#th-len-note').textContent = '공백 제외 ' + r.lenNoSpace + '자 · 남은 네이버 권장 ' + Math.max(0, 50 - r.len) + '자';
-
-      var notes = [], bad = 0, warn = 0;
-      // 1) 길이
-      var lenStatus = r.len === 0 ? 'idle' : r.len <= 50 ? 'ok' : r.len <= 100 ? 'warn' : 'bad';
-      if (lenStatus === 'warn') notes.push('길이'); if (lenStatus === 'bad') notes.push('길이');
-      // 2) 중복 단어
-      var dupStatus = r.dups.length ? 'warn' : (r.len ? 'ok' : 'idle');
-      if (dupStatus === 'warn') notes.push('중복 단어');
-      // 3) 과장·주의 표현
-      var banStatus = r.banned.length ? 'bad' : (r.len ? 'ok' : 'idle');
-      if (banStatus === 'bad') notes.push('과장 표현');
-      // 4) 특수문자
-      var spStatus = r.specials.length ? 'warn' : (r.len ? 'ok' : 'idle');
-      if (spStatus === 'warn') notes.push('특수문자');
-      // 5) 공백
-      var spcStatus = r.badSpace ? 'warn' : (r.len ? 'ok' : 'idle');
-      if (spcStatus === 'warn') notes.push('공백');
-
-      var html = '';
-      if (r.len === 0) {
-        html = '<div class="callout info">' + TS.icon('info') + '<span>제목을 입력하면 5가지를 바로 점검해 드려요.</span></div>';
-      } else {
-        html += item(lenStatus === 'ok' ? 'check' : 'alert', lenStatus, '길이 점검', lenStatus === 'ok' ? 'badge-ok' : lenStatus === 'warn' ? 'badge-warn' : 'badge-bad',
-          lenStatus === 'ok' ? '적정' : lenStatus === 'warn' ? '권장 초과' : '최대 초과',
-          lenStatus === 'ok' ? ('네이버 권장 50자 이내입니다 (' + r.len + '자).') : lenStatus === 'warn' ? ('네이버 권장 50자를 ' + (r.len - 50) + '자 넘었어요. 검색결과에서 잘릴 수 있습니다.') : ('최대 100자를 ' + (r.len - 100) + '자 넘었습니다. 상품 등록이 거절될 수 있어요.'));
-        html += item(dupStatus === 'ok' ? 'check' : 'alert', dupStatus, '중복 단어', dupStatus === 'ok' ? 'badge-ok' : 'badge-warn', dupStatus === 'ok' ? '없음' : r.dups.length + '개',
-          dupStatus === 'ok' ? '두 번 이상 반복된 단어가 없습니다.' : '반복 단어를 빼면 제목이 더 깔끔해집니다.',
-          dupStatus === 'warn' ? '<div class="chips" style="margin-top:6px">' + r.dups.map(function (d) { return '<span class="chip warn">' + esc(d.word) + ' ×' + d.count + '</span>'; }).join('') + '</div>' : '');
-        html += item(banStatus === 'ok' ? 'check' : 'alert', banStatus, '과장·주의 표현', banStatus === 'ok' ? 'badge-ok' : 'badge-bad', banStatus === 'ok' ? '없음' : r.banned.length + '개',
-          banStatus === 'ok' ? '주의가 필요한 표현이 없습니다.' : '표시광고법·플랫폼 정책에서 제재될 수 있는 표현이에요.',
-          banStatus === 'bad' ? '<div class="chips" style="margin-top:6px">' + r.banned.map(function (b) { return '<span class="chip danger">' + esc(b) + '</span>'; }).join('') + '</div>' : '');
-        html += item(spStatus === 'ok' ? 'check' : 'alert', spStatus, '불필요한 특수문자', spStatus === 'ok' ? 'badge-ok' : 'badge-warn', spStatus === 'ok' ? '없음' : r.specials.length + '종',
-          spStatus === 'ok' ? '허용된 기호( , . ( ) / + - & % )만 사용했어요.' : '느낌표·물결·이모지 같은 기호는 검색 노출에 도움이 되지 않습니다.',
-          spStatus === 'warn' ? '<div class="chips" style="margin-top:6px">' + r.specials.map(function (s) { return '<span class="chip warn">' + esc(s.ch) + ' ×' + s.count + '</span>'; }).join('') + '</div>' : '');
-        html += item(spcStatus === 'ok' ? 'check' : 'alert', spcStatus, '앞뒤·연속 공백', spcStatus === 'ok' ? 'badge-ok' : 'badge-warn', spcStatus === 'ok' ? '없음' : '발견',
-          spcStatus === 'ok' ? '공백 정리가 잘 되어 있습니다.' : '앞뒤 공백이나 연속 공백을 하나로 정리하세요.');
-      }
-      $(root, '#th-checks').innerHTML = html;
-
-      var badge = $(root, '#th-badge');
-      var warnCount = notes.length;
-      if (r.len === 0) { badge.textContent = '대기'; badge.className = 'badge badge-muted'; }
-      else if (banStatus === 'bad' || lenStatus === 'bad') { badge.textContent = '개선 필요 ' + warnCount + '건'; badge.className = 'badge badge-bad'; }
-      else if (warnCount > 0) { badge.textContent = '주의 ' + warnCount + '건'; badge.className = 'badge badge-warn'; }
-      else { badge.textContent = '통과 ✓'; badge.className = 'badge badge-ok'; }
-
-      var sug = $(root, '#th-suggest');
-      var changed = r.suggested && r.suggested !== title;
-      if (changed) { sug.removeAttribute('hidden'); $(root, '#th-suggest-text').textContent = r.suggested; $(root, '#th-apply').removeAttribute('disabled'); }
-      else { sug.setAttribute('hidden', ''); $(root, '#th-apply').setAttribute('disabled', ''); }
-
-      lastText = '[툴스냅 · 상품명 진단]\n제목: ' + title + '\n길이: ' + r.len + '자 (공백 제외 ' + r.lenNoSpace + '자)\n' +
-        '진단: ' + (bad || warnCount ? '주의 ' + warnCount + '건 (' + notes.join(', ') + ')' : '통과') +
-        (r.dups.length ? '\n중복 단어: ' + r.dups.map(function (d) { return d.word + '×' + d.count; }).join(', ') : '') +
-        (r.banned.length ? '\n과장·주의 표현: ' + r.banned.join(', ') : '') +
-        (r.specials.length ? '\n특수문자: ' + r.specials.map(function (s) { return s.ch + '×' + s.count; }).join(' ') : '') +
-        (changed ? '\n정리 제안: ' + r.suggested : '');
-    }
-    $(root, '#th-title').addEventListener('input', calc);
-    $(root, '#th-clear').addEventListener('click', function () { $(root, '#th-title').value = ''; calc(); $(root, '#th-title').focus(); });
-    $(root, '#th-example').addEventListener('click', function () { $(root, '#th-title').value = '강남 피부과 최고의 레이저 시술 100% 만족 보장!! 추천'; calc(); });
-    $(root, '#th-suggest-copy').addEventListener('click', function () { TS.copy($(root, '#th-suggest-text').textContent, '정리 제안을 복사했어요'); });
-    $(root, '#th-apply').addEventListener('click', function () { $(root, '#th-title').value = $(root, '#th-suggest-text').textContent; calc(); TS.toast('정리 제안을 적용했어요'); });
-    $(root, '#th-copy').addEventListener('click', function () { calc(); TS.copy(lastText, '진단 결과를 복사했어요'); });
     calc();
   };
 
@@ -1071,6 +773,19 @@
     });
     build();
   };
+
+  function truncByWidth(text, limit) {
+    var units = 0, out = '', cut = false;
+    var arr = Array.from(text);
+    for (var i = 0; i < arr.length; i++) {
+      var ch = arr[i], code = ch.codePointAt(0);
+      var w = (code >= 0x1100 && (code <= 0x11FF || (code >= 0x2E80 && code <= 0xA4CF) || (code >= 0xAC00 && code <= 0xD7A3) || (code >= 0xF900 && code <= 0xFAFF) || (code >= 0xFF00 && code <= 0xFF60))) ? 1 : (ch === ' ' ? 0.35 : 0.55);
+      if (units + w > limit) { cut = true; break; }
+      units += w; out += ch;
+    }
+    return { shown: cut ? out.replace(/\s+$/, '') + '…' : text, cut: cut, shownChars: Array.from(out).length, totalChars: arr.length };
+  }
+  TS.truncByWidth = truncByWidth;
 
   /* =========================================================
      9. 검색결과(SERP) 제목·설명 미리보기

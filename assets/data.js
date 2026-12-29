@@ -1,149 +1,88 @@
-/* 툴스냅 — 도구 메타데이터 & 아이콘 */
+/* 툴스냅 — 도구 메타데이터 & 아이콘 (핵심 6종 + 기타 5종 = 11종) */
 (function () {
   var TS = (window.TS = window.TS || {});
 
   TS.BRAND = { name: '툴스냅', en: 'ToolSnap', email: 'seriessnap.co@gmail.com' };
 
-  TS.CATEGORIES = [
-    { id: 'all', name: '전체', tab: '전체', icon: 'grid', desc: '셀러·블로거·마케터가 매일 쓰는 무료 도구 18종' },
-    { id: 'seller', name: '스마트스토어·쿠팡', tab: '셀러', icon: 'bag', desc: '마진·수수료·판매가·정산일·부가세·상품명' },
-    { id: 'blog', name: '블로그·SEO', tab: '블로그', icon: 'fileText', desc: '글자수·실시간 키워드·검색 노출·카드뉴스·해시태그' },
-    { id: 'ads', name: '광고·마케팅', tab: '광고', icon: 'trending', desc: 'ROAS·손익분기·UTM·실시간 키워드' },
-    { id: 'util', name: '이미지·유틸', tab: '유틸', icon: 'image', desc: '이미지 리사이즈·WebP 경량화·카드뉴스' }
-  ];
-
+  /* group: 'core' = 핵심 도구 6종, 'etc' = 기타 도구 5종
+     ui: 도구 페이지에 렌더할 기존 UI 모듈(key)과 탭 라벨. 2개 이상이면 페이지 안에서 탭으로 전환합니다. */
   TS.TOOLS = [
     {
-      id: 'margin', name: '오픈마켓 마진·수수료 계산기', short: '마진 계산기', color: 'blue', icon: 'percent',
-      cats: ['seller'],
-      desc: '판매가·원가·수수료를 넣으면 순이익, 마진율, 예상 부가세, 손익분기 ROAS까지 한 번에.',
-      keywords: ['마진', '마진율', '수수료', '스마트스토어', '쿠팡', '11번가', '자사몰', '부가세', '순이익', '손익분기', 'roas', '오픈마켓', '판매가', '원가', '정산']
+      id: 'margin', name: '마진·수수료 계산기', short: '마진·수수료', group: 'core', color: 'blue', icon: 'percent',
+      desc: '판매가·원가·수수료를 넣으면 순이익, 마진율, 예상 부가세, 손익분기 ROAS까지 한 번에. 판매가 역산과 할인율 계산도 함께.',
+      keywords: ['마진', '마진율', '수수료', '스마트스토어', '쿠팡', '11번가', '자사몰', '부가세', '순이익', '손익분기', 'roas', '오픈마켓', '판매가', '원가', '정산', '판매가 역산', '할인율', '쿠폰', '가격'],
+      ui: [{ key: 'margin', label: '마진·수수료' }, { key: 'reverse-price', label: '판매가 역산' }, { key: 'discount', label: '할인율' }]
     },
     {
-      id: 'ad-roi', name: '광고비·ROAS·손익분기점 계산기', short: '광고비 ROAS', color: 'indigo', icon: 'trending',
-      cats: ['ads'],
-      desc: '일 예산·CPC·전환율·객단가·주문당 마진으로 1일/7일/30일 클릭·매출·ROAS와 손익분기 전환율을 계산.',
-      keywords: ['광고비', 'roas', '손익분기', '전환율', 'cpc', '클릭당', '예산', '객단가', '광고', '마케팅', '수익', '클릭']
-    },
-    {
-      id: 'keyword-mix', name: '키워드 조합기', short: '키워드 조합기', color: 'violet', icon: 'layers',
-      cats: ['blog', 'ads'],
-      desc: '지역·핵심어·수식어를 넣어 검색 키워드 조합을 한 번에 만들고 복사·CSV로 저장.',
-      keywords: ['키워드', '조합', '조합기', 'seo', '검색어', '지역', '상품명', '태그', 'csv', '롱테일']
-    },
-    {
-      id: 'text-counter', name: '블로그 글자수·키워드 밀도 분석기', short: '블로그 글자수', color: 'emerald', icon: 'fileText',
-      cats: ['blog'],
-      desc: '공백 포함·제외 글자수, 바이트, 문장·단락 수, 읽기 시간과 자주 쓴 단어 TOP 10 밀도까지.',
-      keywords: ['글자수', '글자', '바이트', '밀도', '단어', '키워드', '블로그', '원고지', '읽기시간', '문장', '글자 수']
-    },
-    {
-      id: 'title-check', name: '상품명·제목 길이 & 중복·금칙어 점검기', short: '상품명 진단', color: 'amber', icon: 'clipboardCheck',
-      cats: ['seller', 'blog'],
-      desc: '네이버·쿠팡 권장 길이 게이지, 중복 단어, 과장·주의 표현, 불필요 특수문자를 한 번에 점검.',
-      keywords: ['상품명', '제목', '길이', '금칙어', '중복', '과장', '특수문자', '스마트스토어', '쿠팡', '진단', '블로그', '타이틀']
-    },
-    {
-      id: 'reverse-price', name: '판매가 역산기', short: '판매가 역산', color: 'cyan', icon: 'reverse',
-      cats: ['seller'],
-      desc: '목표 마진율이나 목표 순이익을 정하면 원가·배송비·수수료를 빼고 권장 판매가를 역산.',
-      keywords: ['판매가', '역산', '원가', '마진', '수수료', '목표', '가격', '책정', '가격계산', '판매가격']
-    },
-    {
-      id: 'discount', name: '할인율·쿠폰·최종가 계산기', short: '할인 계산', color: 'rose', icon: 'ticket',
-      cats: ['seller'],
-      desc: '정가에 즉시할인·쿠폰·카드할인을 차례로 적용한 최종 결제가와 총 할인율을 계산.',
-      keywords: ['할인', '할인율', '쿠폰', '카드할인', '최종가', '결제가', '세일', '프로모션', '즉시할인']
-    },
-    {
-      id: 'utm', name: 'UTM 캠페인 링크 생성기', short: 'UTM 생성기', color: 'sky', icon: 'link',
-      cats: ['ads'],
-      desc: '랜딩 URL에 source·medium·campaign·term·content를 붙여 추적 링크를 만들고 복사.',
-      keywords: ['utm', '링크', '캠페인', '유입', '추적', 'url', 'ga4', '마케팅', '소스', '매체', '추적링크']
-    },
-    {
-      id: 'serp-preview', name: '검색결과(SERP) 제목·설명 미리보기', short: '검색결과 미리보기', color: 'teal', icon: 'serp',
-      cats: ['blog'],
-      desc: '네이버·구글 PC·모바일 검색결과에서 제목과 설명이 어디서 잘리는지 실시간으로 미리보기.',
-      keywords: ['serp', '검색결과', '미리보기', '제목', '설명', '네이버', '구글', 'seo', '메타', '잘림', '메타디스크립션']
-    },
-    {
-      id: 'vat', name: '부가세(VAT) 계산기', short: '부가세 계산', color: 'orange', icon: 'receipt',
-      cats: ['seller'],
-      desc: '공급가액→합계 또는 합계→공급가액·부가세 역산. 일반·간이과세(업종별 부가가치율) 지원.',
-      keywords: ['부가세', 'vat', '간이과세', '일반과세', '공급가액', '합계', '세금', '합계금액', '역산', '부가가치세']
-    },
-    {
-      id: 'hashtag', name: '해시태그·줄바꿈 정리기', short: '해시태그 정리', color: 'pink', icon: 'hash',
-      cats: ['blog'],
-      desc: '쉼표·줄바꿈으로 넣은 태그에 #을 일괄로 붙이고 중복 제거·공백 정리 후 복사.',
-      keywords: ['해시태그', '태그', '#', '인스타', '스레드', '블로그', '정리', '줄바꿈', '중복', '해시태그 정리']
-    },
-    {
-      id: 'image-resize', name: '이미지 리사이즈 & WebP/JPG 경량화', short: '이미지 리사이즈', color: 'green', icon: 'image',
-      cats: ['util'],
-      desc: '브라우저에서만 이미지를 1:1·16:9·지정 폭으로 리사이즈하고 WebP/JPG로 가볍게 저장.',
-      keywords: ['이미지', '리사이즈', '웹피', 'webp', 'jpg', '압축', '용량', '경량화', '썸네일', '사진', '변환']
-    },
-    {
-      id: 'keywords-live', name: '실시간 급상승·연관 키워드 찾기', short: '실시간 키워드', color: 'rose', icon: 'flame',
-      cats: ['blog', 'ads'],
-      desc: '네이버 검색광고 월간 검색량(PC·모바일)·경쟁정도·연관 키워드와 네이버·구글 실시간 자동완성, 오늘의 급상승 검색어·뉴스 이슈까지 한 번에.',
-      keywords: ['실시간', '급상승', '연관키워드', '자동완성', '롱테일', '키워드', '네이버', '구글', '트렌드', '검색어', '소싱', '이슈', '뉴스', '조회', '월간검색량', '검색량', '검색광고', '경쟁정도', '검색수']
-    },
-    {
-      id: 'forbidden-check', name: '상품명 금지어·과장광고 점검기', short: '상품명 금지어', color: 'amber', icon: 'shieldAlert',
-      cats: ['seller', 'blog'],
-      desc: '최고·100%·완치·특효 같은 과장·의약품 오인 표현과 금지 특수문자·중복 어절을 하이라이트 진단하고 수정안을 제시.',
-      keywords: ['금지어', '과장광고', '상품명', '표시광고법', '화장품', '건강기능식품', '의료기기', '특효', '완치', '최고', '수정안', '금칙어', '점검', '과대광고']
-    },
-    {
-      id: 'word-freq', name: '상품명·리뷰 단어 빈도 분석기', short: '단어 빈도 분석', color: 'teal', icon: 'barChart',
-      cats: ['seller', 'blog'],
-      desc: '경쟁 상품명·고객 리뷰를 붙여 넣으면 1어절 TOP 30과 2어절 조합 키워드, 제외어 필터, CSV까지 한 번에.',
-      keywords: ['단어', '빈도', '리뷰', '상품명', '키워드', '분석', '조합', '2어절', 'csv', '빈도분석', '불용어', '키워드추출']
-    },
-    {
-      id: 'settlement-calc', name: '오픈마켓 정산일·입금 계산기', short: '정산일 계산', color: 'emerald', icon: 'wallet',
-      cats: ['seller'],
+      id: 'settlement', name: '정산일 계산기', short: '정산일', group: 'core', color: 'emerald', icon: 'wallet',
       desc: '스마트스토어·쿠팡 주/월정산·G마켓·옥션·11번가·오늘의집의 구매확정일 기준 영업일 입금일과 예상 수수료·정산액을 계산.',
-      keywords: ['정산', '정산일', '입금일', '스마트스토어', '쿠팡', '주정산', '월정산', 'g마켓', '옥션', '11번가', '오늘의집', '공휴일', '영업일', '수수료']
+      keywords: ['정산', '정산일', '입금일', '스마트스토어', '쿠팡', '주정산', '월정산', 'g마켓', '옥션', '11번가', '오늘의집', '공휴일', '영업일', '수수료', '빠른정산'],
+      ui: [{ key: 'settlement-calc', label: '정산일' }]
     },
     {
-      id: 'cardnews-maker', name: '블로그·SNS 카드뉴스 4:5 이미지 생성기', short: '카드뉴스 4:5', color: 'violet', icon: 'slide',
-      cats: ['blog', 'util'],
+      id: 'vat', name: '부가세·종합소득세 계산기', short: '부가세·종합소득세', group: 'core', color: 'orange', icon: 'coins',
+      desc: '공급가액↔합계 부가세 계산과 일반·간이과세 부가세, 사업소득금액·과세표준·종합소득세·지방소득세·실효세율까지 간편 추정.',
+      keywords: ['부가세', 'vat', '종합소득세', '소득세', '지방소득세', '간이과세', '일반과세', '공급가액', '합계금액', '세금', '과세표준', '부가가치세', '셀러'],
+      ui: [{ key: 'vat', label: '부가세 계산' }, { key: 'tax-calc', label: '부가세·종합소득세' }]
+    },
+    {
+      id: 'forbidden', name: '상품명 금칙어 점검', short: '상품명 금칙어', group: 'core', color: 'amber', icon: 'shieldAlert',
+      desc: '최고·100%·완치·특효 같은 과장·의약품 오인 표현과 금지 특수문자·중복 어절을 진단하고 수정안을 제시. 단어 빈도 분석도 함께.',
+      keywords: ['금지어', '금칙어', '과장광고', '상품명', '표시광고법', '화장품', '건강기능식품', '의료기기', '특효', '완치', '최고', '수정안', '단어 빈도', '리뷰', '키워드 분석'],
+      ui: [{ key: 'forbidden-check', label: '금지어·과장 점검' }, { key: 'word-freq', label: '단어 빈도 분석' }]
+    },
+    {
+      id: 'roas', name: '광고비 ROAS 계산기', short: '광고비 ROAS', group: 'core', color: 'indigo', icon: 'trending',
+      desc: '일 예산·CPC·전환율·객단가·주문당 마진으로 1일/7일/30일 클릭·매출·ROAS와 손익분기 전환율·허용 CPC까지 계산.',
+      keywords: ['광고비', 'roas', '손익분기', '전환율', 'cpc', '클릭당', '예산', '객단가', '광고', '마케팅', '수익', '클릭', '허용 cpc'],
+      ui: [{ key: 'ad-roi', label: '광고비 ROAS' }]
+    },
+    {
+      id: 'charcount', name: '글자수 계산기', short: '글자수', group: 'core', color: 'teal', icon: 'fileText',
+      desc: '공백 포함·제외 글자수, UTF-8·EUC-KR 바이트, 문장·단락 수, 읽기 시간과 자주 쓴 단어 TOP 10 밀도까지.',
+      keywords: ['글자수', '글자', '바이트', '밀도', '단어', '키워드', '블로그', '원고지', '읽기시간', '문장', '글자 수', '상세문구'],
+      ui: [{ key: 'text-counter', label: '글자수' }]
+    },
+    {
+      id: 'utm', name: 'UTM 캠페인 링크 생성기', short: 'UTM', group: 'etc', color: 'sky', icon: 'link',
+      desc: '랜딩 URL에 source·medium·campaign·term·content를 붙여 GA4 캠페인 추적 링크를 만들고 복사.',
+      keywords: ['utm', '링크', '캠페인', '유입', '추적', 'url', 'ga4', '마케팅', '소스', '매체', '추적링크'],
+      ui: [{ key: 'utm', label: 'UTM' }]
+    },
+    {
+      id: 'hashtag', name: '해시태그 정리기', short: '해시태그', group: 'etc', color: 'pink', icon: 'hash',
+      desc: '쉼표·줄바꿈으로 넣은 태그에 #을 일괄로 붙이고 중복 제거·공백 정리 후 복사. 인스타 30개 초과도 경고.',
+      keywords: ['해시태그', '태그', '#', '인스타', '스레드', '블로그', '정리', '줄바꿈', '중복', '해시태그 정리'],
+      ui: [{ key: 'hashtag', label: '해시태그' }]
+    },
+    {
+      id: 'resize', name: '이미지 리사이즈', short: '이미지 리사이즈', group: 'etc', color: 'green', icon: 'image',
+      desc: '브라우저에서만 이미지를 1:1·16:9·지정 폭으로 리사이즈하고 WebP/JPG로 가볍게 저장.',
+      keywords: ['이미지', '리사이즈', '웹피', 'webp', 'jpg', '압축', '용량', '경량화', '썸네일', '사진', '변환'],
+      ui: [{ key: 'image-resize', label: '이미지 리사이즈' }]
+    },
+    {
+      id: 'serp', name: 'SERP 미리보기', short: 'SERP 미리보기', group: 'etc', color: 'cyan', icon: 'serp',
+      desc: '네이버·구글 PC·모바일 검색결과에서 제목과 설명이 어디서 잘리는지 실시간으로 미리보기.',
+      keywords: ['serp', '검색결과', '미리보기', '제목', '설명', '네이버', '구글', 'seo', '메타', '잘림', '메타디스크립션'],
+      ui: [{ key: 'serp-preview', label: 'SERP 미리보기' }]
+    },
+    {
+      id: 'cardnews', name: '카드뉴스 4:5 생성기', short: '카드뉴스', group: 'etc', color: 'violet', icon: 'slide',
       desc: '제목·부제·핵심 포인트를 넣으면 1080×1350(4:5) 카드뉴스 이미지를 Canvas로 바로 렌더하고 PNG로 저장.',
-      keywords: ['카드뉴스', '4:5', '이미지', 'png', '인스타', '블로그', '썸네일', '1080', '1350', '표지', '제작', 'sns']
-    },
-    {
-      id: 'tax-calc', name: '셀러 부가세·종합소득세 간편 계산기', short: '부가세·소득세', color: 'orange', icon: 'coins',
-      cats: ['seller'],
-      desc: '유형(일반/간이)별 부가세와 사업소득금액·과세표준·종합소득세·지방소득세, 실효세율까지 간편 추정.',
-      keywords: ['부가세', '종합소득세', '소득세', '지방소득세', '간이과세', '일반과세', '셀러', '세금', '과세표준', '부가가치세', '절세']
+      keywords: ['카드뉴스', '4:5', '이미지', 'png', '인스타', '블로그', '썸네일', '1080', '1350', '표지', '제작', 'sns'],
+      ui: [{ key: 'cardnews-maker', label: '카드뉴스' }]
     }
   ];
 
-  /* 상단(데스크톱) · 하단(모바일) 공통 4탭 */
-  TS.TABS = [
-    { id: 'home', label: '도구홈', href: '#/', icon: 'home' },
-    { id: 'tools', label: '카테고리', href: '#/tools', icon: 'grid' },
-    { id: 'calc', label: '계산기', href: '#/calc', icon: 'calculator' },
-    { id: 'family', label: '패밀리', href: '#/family', icon: 'layers' }
-  ];
+  /* 첫 화면에서 크게 보여 줄 핵심 도구 3개 */
+  TS.HOME_FEATURED = ['margin', 'settlement', 'forbidden'];
 
   TS.FAMILY = [
     { name: 'AppRadar', ko: '앱레이더', short: '스토어 리뷰 별점 분석', desc: '플레이스토어 리뷰를 별점별로 분석해 앱 틈새 기회를 찾는 레이더.', url: 'https://appradar.seriescalc.com/', color: 'indigo', icon: 'radar' },
     { name: 'PlanDesk', ko: '플랜데스크', short: '일정·공정 간트 협업', desc: '가족·팀 일정과 공정을 한눈에 보는 드래그 간트 협업 도구.', url: 'https://plandesk.seriescalc.com/', color: 'blue', icon: 'calendar' },
     { name: 'PackLoop', ko: '팩루프', short: '앱 쇼케이스·주간 랭킹', desc: '앱·웹 쇼케이스와 주간 랭킹, 테스터 매칭을 묶은 메이커 플랫폼.', url: 'https://packloop.seriescalc.com/', color: 'violet', icon: 'loop' },
     { name: '갓생지도', ko: 'Godsaeng Map', short: '생활 정보 지도', desc: '좋은가격 업소·연봉·생활 정보를 지도에서 찾아보는 생활 지도.', url: 'https://www.xn--739ax9lnxl9ti.com/', color: 'emerald', icon: 'map' }
-  ];
-
-  /* 홈 스포트라이트 하단 추천 동선 (도구 id 순서) */
-  TS.FLOWS = [
-    { title: '판매가 정하기', steps: ['margin', 'reverse-price', 'tax-calc'] },
-    { title: '상품 등록 전 점검', steps: ['keywords-live', 'forbidden-check', 'settlement-calc'] },
-    { title: '블로그·카드뉴스 발행', steps: ['text-counter', 'cardnews-maker', 'serp-preview'] },
-    { title: '광고 수익 점검', steps: ['ad-roi', 'utm'] }
   ];
 
   var I = {
@@ -198,24 +137,6 @@
     for (var i = 0; i < TS.TOOLS.length; i++) if (TS.TOOLS[i].id === id) return TS.TOOLS[i];
     return null;
   };
-  TS.catById = function (id) {
-    for (var i = 0; i < TS.CATEGORIES.length; i++) if (TS.CATEGORIES[i].id === id) return TS.CATEGORIES[i];
-    return TS.CATEGORIES[0];
-  };
-  TS.toolsInCat = function (id) {
-    if (!id || id === 'all') return TS.TOOLS.slice();
-    return TS.TOOLS.filter(function (t) { return t.cats.indexOf(id) !== -1; });
-  };
-
-  /* 자주 쓰는 도구 8개 (홈 4×2 바로가기) */
-  TS.SHORTCUTS = [
-    { label: '마진 계산기', tool: 'margin' },
-    { label: '실시간 키워드', tool: 'keywords-live' },
-    { label: '상품명 금지어', tool: 'forbidden-check' },
-    { label: '정산일 계산', tool: 'settlement-calc' },
-    { label: '단어 빈도', tool: 'word-freq' },
-    { label: '카드뉴스 4:5', tool: 'cardnews-maker' },
-    { label: '부가세·소득세', tool: 'tax-calc' },
-    { label: '전체 도구', all: true }
-  ];
+  TS.coreTools = function () { return TS.TOOLS.filter(function (t) { return t.group === 'core'; }); };
+  TS.etcTools = function () { return TS.TOOLS.filter(function (t) { return t.group === 'etc'; }); };
 })();
