@@ -629,7 +629,7 @@
     TS.TOOLS.forEach(function (x) { if (related.length < 3 && x.id !== t.id && related.indexOf(x) === -1) related.push(x); });
     related = related.slice(0, 3);
     var render = TS.TOOL_HTML && TS.TOOL_HTML[t.id];
-    if (!render) { renderNotFound('이 도구는 아직 준비 중입니다.'); return; }
+    if (!render) { renderNotFound('도구를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.'); return; }
     app.innerHTML =
       '<nav class="crumbs" aria-label="breadcrumb">' +
         '<a href="#/">홈</a><span class="sep">/</span><a href="#/tools">전체 도구</a><span class="sep">/</span>' +
