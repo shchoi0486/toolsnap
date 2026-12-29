@@ -1,0 +1,5 @@
+dist/
+shots-local/
+node_modules/
+scripts/verify-result.json
+.DS_Store

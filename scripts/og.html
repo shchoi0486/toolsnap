@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: "Pretendard Variable", Pretendard, sans-serif; color: #0F172A; background: #fff; }
+  .wrap { position: relative; width: 1200px; height: 630px; padding: 58px 64px; display: flex; flex-direction: column; justify-content: space-between;
+    background:
+      radial-gradient(620px 360px at 88% 8%, rgba(37,99,235,.16), transparent 70%),
+      radial-gradient(520px 320px at 4% 100%, rgba(37,99,235,.08), transparent 70%),
+      #FFFFFF; }
+  .wrap::after { content: ""; position: absolute; inset: 0; opacity: .55;
+    background-image: radial-gradient(#E2E8F0 1.2px, transparent 1.2px); background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(700px 420px at 75% 20%, #000, transparent 78%);
+    mask-image: radial-gradient(700px 420px at 75% 20%, #000, transparent 78%); }
+  .top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand svg { width: 72px; height: 72px; border-radius: 20px; box-shadow: 0 16px 34px -14px rgba(37,99,235,.65); }
+  .brand b { font-size: 40px; font-weight: 800; letter-spacing: -0.04em; }
+  .brand span { display: block; font-size: 13px; font-weight: 800; letter-spacing: .14em; color: #94A3B8; margin-top: 2px; }
+  .url { font-size: 20px; font-weight: 800; color: #2563EB; padding: 10px 18px; border-radius: 999px; background: #EFF6FF; border: 1px solid #BFDBFE; letter-spacing: -0.01em; }
+  .mid { position: relative; z-index: 1; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: #2563EB; margin-bottom: 16px; }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #2563EB; }
+  h1 { font-size: 62px; line-height: 1.18; letter-spacing: -0.045em; font-weight: 800; }
+  h1 em { font-style: normal; color: #2563EB; }
+  .sub { margin-top: 16px; font-size: 21px; color: #64748B; font-weight: 500; letter-spacing: -0.01em; }
+  .chips { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { font-size: 17px; font-weight: 700; padding: 9px 16px; border-radius: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; color: #334155; }
+  .chip:first-child { background: #2563EB; border-color: #2563EB; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2563EB"/><path d="M8.5 9h15v4.2h-5.2V24h-4.6V13.2H8.5z" fill="#fff"/><circle cx="24" cy="8" r="2.6" fill="#BFDBFE"/></svg>
+      <div><b>툴스냅</b><span>TOOLSNAP</span></div>
+    </div>
+    <div class="url">toolsnap.seriescalc.com</div>
+  </div>
+  <div class="mid">
+    <div class="eyebrow"><i></i>무료 실무 도구 12종 · 설치·로그인 없음 · 브라우저 로컬 처리</div>
+    <h1>셀러·블로거·마케터를 위한<br><em>무료 실무 도구 12종</em></h1>
+    <p class="sub">마진·수수료 계산부터 ROAS, 키워드 조합, 상품명 진단, UTM, 부가세, 이미지 리사이즈까지 한 곳에.</p>
+  </div>
+  <div class="chips">
+    <span class="chip">마진 계산기</span><span class="chip">광고비 ROAS</span><span class="chip">키워드 조합기</span><span class="chip">블로그 글자수</span><span class="chip">상품명 진단</span><span class="chip">판매가 역산</span><span class="chip">UTM 생성기</span><span class="chip">부가세 계산기</span><span class="chip">이미지 리사이즈</span>
+  </div>
+</div>
+</body>
+</html>
