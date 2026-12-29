@@ -645,6 +645,56 @@ table.tbl td.neg { color: var(--red); font-weight: 800; }
 .img-preview .ip-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .img-preview .ip-meta { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* ---------- 신규 도구: 체크박스 줄 ---------- */
+.check-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--text-2); margin: 4px 0 14px; cursor: pointer; }
+.check-line input { width: 16px; height: 16px; accent-color: var(--blue); }
+
+/* ---------- 실시간 키워드 (keywords-live) ---------- */
+.kl-status:empty { display: none; }
+.kl-status { margin-top: 8px; }
+.kl-summary { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.kl-summary strong { color: var(--text); font-size: 15px; font-weight: 800; }
+.kl-summary b { color: var(--text); }
+.kl-cache { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); color: var(--faint); }
+.kl-tags { max-height: 230px; overflow: auto; padding: 2px 2px 4px; }
+.kl-tags .kl-tag, .kl-tag { border: 0; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; background: var(--surface-2); color: var(--text); border-radius: 11px; padding: 7px 11px; font-size: 13.5px; font-weight: 700; }
+.kl-tag:hover { background: var(--blue-soft); color: var(--blue-text); }
+.kl-tag em { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--blue-text); }
+.src-tag { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 5px; font-size: 10px; font-weight: 800; line-height: 1; flex: none; }
+.src-tag.n { background: #03C75A; color: #fff; }
+.src-tag.g { background: #E8F0FF; color: #2563EB; }
+[data-theme="dark"] .src-tag.g { background: rgba(37, 99, 235, .3); color: #93C5FD; }
+.trend-list { list-style: none; margin: 0; padding: 0; display: grid; border-radius: 14px; background: var(--surface-2); overflow: hidden; max-height: 380px; overflow-y: auto; }
+.trend-list > li + li { border-top: 1px solid var(--line); }
+.trend-row { width: 100%; border: 0; background: transparent; cursor: pointer; font-family: inherit; color: var(--text); display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 12px; text-align: left; }
+.trend-row:hover { background: var(--blue-soft); }
+.trend-rank { font-size: 12px; font-weight: 800; color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
+.trend-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trend-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trend-meta { font-size: 11.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trend-cat { color: var(--blue-text); }
+.trend-traffic { font-size: 11.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--amber); white-space: nowrap; }
+.kl-naver-block { margin-top: 10px; }
+.kl-naver-block .kw-result-list li .kl-price { font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.kl-naver-block table.tbl { min-width: 380px; }
+
+/* ---------- 금지어 점검 (forbidden-check) ---------- */
+.fc-preview { min-height: 54px; padding: 12px 13px; border-radius: 14px; background: var(--surface-2); font-size: 15px; font-weight: 700; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+.fc-hl { padding: 1px 4px; border-radius: 6px; font-weight: 800; color: inherit; }
+.fc-hl.fc-bad { background: var(--red-soft); color: var(--red); box-shadow: inset 0 -2px 0 currentColor; }
+.fc-hl.fc-warn { background: var(--amber-soft); color: var(--amber); box-shadow: inset 0 -2px 0 currentColor; }
+
+/* ---------- 정산일 계산 (settlement-calc) ---------- */
+.sc-splits { display: grid; gap: 8px; margin-top: 10px; }
+.sc-split { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; display: grid; gap: 3px; }
+.sc-split-head { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.sc-split strong { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+.sc-split-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+/* ---------- 카드뉴스 4:5 (cardnews-maker) ---------- */
+.cn-preview { border-radius: 18px; background: var(--surface-2); padding: 12px; display: flex; justify-content: center; }
+.cn-preview canvas { width: 100%; max-width: 520px; height: auto; display: block; border-radius: 14px; box-shadow: 0 16px 36px -24px rgba(15, 23, 42, .5); background: #fff; }
+
 /* ---------- Modal + toast ---------- */
 .modal[hidden] { display: none; }
 .modal { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 14px 16px; }
@@ -746,6 +796,9 @@ table.tbl td.neg { color: var(--red); font-weight: 800; }
   .stat-grid.three .s-value { font-size: 15px; }
   .serp-grid { grid-template-columns: minmax(0, 1fr); }
   .img-preview-grid { grid-template-columns: minmax(0, 1fr); }
+  .cn-preview { padding: 8px; }
+  .kl-tags { max-height: 200px; }
+  .trend-list { max-height: 340px; }
   .tool-head { gap: 11px; }
   .tool-head .tile { width: 44px; height: 44px; border-radius: 14px; }
   .modal { padding-top: 8vh; }

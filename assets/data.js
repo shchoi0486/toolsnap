@@ -5,11 +5,11 @@
   TS.BRAND = { name: '툴스냅', en: 'ToolSnap', email: 'seriessnap.co@gmail.com' };
 
   TS.CATEGORIES = [
-    { id: 'all', name: '전체', tab: '전체', icon: 'grid', desc: '셀러·블로거·마케터가 매일 쓰는 무료 도구 12종' },
-    { id: 'seller', name: '스마트스토어·쿠팡', tab: '셀러', icon: 'bag', desc: '마진·수수료·판매가·부가세·상품명' },
-    { id: 'blog', name: '블로그·SEO', tab: '블로그', icon: 'fileText', desc: '글자수·키워드·검색 노출·해시태그' },
-    { id: 'ads', name: '광고·마케팅', tab: '광고', icon: 'trending', desc: 'ROAS·손익분기·UTM·키워드' },
-    { id: 'util', name: '이미지·유틸', tab: '유틸', icon: 'image', desc: '이미지 리사이즈·WebP 경량화' }
+    { id: 'all', name: '전체', tab: '전체', icon: 'grid', desc: '셀러·블로거·마케터가 매일 쓰는 무료 도구 18종' },
+    { id: 'seller', name: '스마트스토어·쿠팡', tab: '셀러', icon: 'bag', desc: '마진·수수료·판매가·정산일·부가세·상품명' },
+    { id: 'blog', name: '블로그·SEO', tab: '블로그', icon: 'fileText', desc: '글자수·실시간 키워드·검색 노출·카드뉴스·해시태그' },
+    { id: 'ads', name: '광고·마케팅', tab: '광고', icon: 'trending', desc: 'ROAS·손익분기·UTM·실시간 키워드' },
+    { id: 'util', name: '이미지·유틸', tab: '유틸', icon: 'image', desc: '이미지 리사이즈·WebP 경량화·카드뉴스' }
   ];
 
   TS.TOOLS = [
@@ -84,6 +84,42 @@
       cats: ['util'],
       desc: '브라우저에서만 이미지를 1:1·16:9·지정 폭으로 리사이즈하고 WebP/JPG로 가볍게 저장.',
       keywords: ['이미지', '리사이즈', '웹피', 'webp', 'jpg', '압축', '용량', '경량화', '썸네일', '사진', '변환']
+    },
+    {
+      id: 'keywords-live', name: '실시간 급상승·연관 키워드 찾기', short: '실시간 키워드', color: 'rose', icon: 'flame',
+      cats: ['blog', 'ads'],
+      desc: '네이버·구글 실시간 자동완성으로 연관검색어·롱테일 키워드를 뽑고, 오늘의 급상승 검색어·뉴스 이슈까지 한 번에.',
+      keywords: ['실시간', '급상승', '연관키워드', '자동완성', '롱테일', '키워드', '네이버', '구글', '트렌드', '검색어', '소싱', '이슈', '뉴스', '조회']
+    },
+    {
+      id: 'forbidden-check', name: '상품명 금지어·과장광고 점검기', short: '상품명 금지어', color: 'amber', icon: 'shieldAlert',
+      cats: ['seller', 'blog'],
+      desc: '최고·100%·완치·특효 같은 과장·의약품 오인 표현과 금지 특수문자·중복 어절을 하이라이트 진단하고 수정안을 제시.',
+      keywords: ['금지어', '과장광고', '상품명', '표시광고법', '화장품', '건강기능식품', '의료기기', '특효', '완치', '최고', '수정안', '금칙어', '점검', '과대광고']
+    },
+    {
+      id: 'word-freq', name: '상품명·리뷰 단어 빈도 분석기', short: '단어 빈도 분석', color: 'teal', icon: 'barChart',
+      cats: ['seller', 'blog'],
+      desc: '경쟁 상품명·고객 리뷰를 붙여 넣으면 1어절 TOP 30과 2어절 조합 키워드, 제외어 필터, CSV까지 한 번에.',
+      keywords: ['단어', '빈도', '리뷰', '상품명', '키워드', '분석', '조합', '2어절', 'csv', '빈도분석', '불용어', '키워드추출']
+    },
+    {
+      id: 'settlement-calc', name: '오픈마켓 정산일·입금 계산기', short: '정산일 계산', color: 'emerald', icon: 'wallet',
+      cats: ['seller'],
+      desc: '스마트스토어·쿠팡 주/월정산·G마켓·옥션·11번가·오늘의집의 구매확정일 기준 영업일 입금일과 예상 수수료·정산액을 계산.',
+      keywords: ['정산', '정산일', '입금일', '스마트스토어', '쿠팡', '주정산', '월정산', 'g마켓', '옥션', '11번가', '오늘의집', '공휴일', '영업일', '수수료']
+    },
+    {
+      id: 'cardnews-maker', name: '블로그·SNS 카드뉴스 4:5 이미지 생성기', short: '카드뉴스 4:5', color: 'violet', icon: 'slide',
+      cats: ['blog', 'util'],
+      desc: '제목·부제·핵심 포인트를 넣으면 1080×1350(4:5) 카드뉴스 이미지를 Canvas로 바로 렌더하고 PNG로 저장.',
+      keywords: ['카드뉴스', '4:5', '이미지', 'png', '인스타', '블로그', '썸네일', '1080', '1350', '표지', '제작', 'sns']
+    },
+    {
+      id: 'tax-calc', name: '셀러 부가세·종합소득세 간편 계산기', short: '부가세·소득세', color: 'orange', icon: 'coins',
+      cats: ['seller'],
+      desc: '유형(일반/간이)별 부가세와 사업소득금액·과세표준·종합소득세·지방소득세, 실효세율까지 간편 추정.',
+      keywords: ['부가세', '종합소득세', '소득세', '지방소득세', '간이과세', '일반과세', '셀러', '세금', '과세표준', '부가가치세', '절세']
     }
   ];
 
@@ -104,9 +140,10 @@
 
   /* 홈 스포트라이트 하단 추천 동선 (도구 id 순서) */
   TS.FLOWS = [
-    { title: '판매가 정하기', steps: ['margin', 'reverse-price', 'vat'] },
-    { title: '광고 수익 점검', steps: ['ad-roi', 'utm'] },
-    { title: '블로그 글 발행', steps: ['keyword-mix', 'text-counter', 'serp-preview'] }
+    { title: '판매가 정하기', steps: ['margin', 'reverse-price', 'tax-calc'] },
+    { title: '상품 등록 전 점검', steps: ['keywords-live', 'forbidden-check', 'settlement-calc'] },
+    { title: '블로그·카드뉴스 발행', steps: ['text-counter', 'cardnews-maker', 'serp-preview'] },
+    { title: '광고 수익 점검', steps: ['ad-roi', 'utm'] }
   ];
 
   var I = {
@@ -142,7 +179,13 @@
     map: '<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
     upload: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
-    refresh: '<path d="M20 11a8 8 0 0 0-14.5-3.5L3 10"/><path d="M4 13a8 8 0 0 0 14.5 3.5L21 14"/><path d="M3 5v5h5M21 19v-5h-5"/>'
+    refresh: '<path d="M20 11a8 8 0 0 0-14.5-3.5L3 10"/><path d="M4 13a8 8 0 0 0 14.5 3.5L21 14"/><path d="M3 5v5h5M21 19v-5h-5"/>',
+    flame: '<path d="M12 3c1.5 2.6 4.5 4.9 4.5 8.5a4.5 4.5 0 0 1-9 0c0-1.4.6-2.6 1.4-3.7.3 1.2.9 1.9 1.6 2.1C10.2 7.6 11 5.1 12 3z"/>',
+    shieldAlert: '<path d="M12 3 5 6v5.5c0 4.2 2.9 7.6 7 9.5 4.1-1.9 7-5.3 7-9.5V6z"/><path d="M12 8.5v4"/><path d="M12 16h.01"/>',
+    barChart: '<path d="M4 20h16"/><rect x="5" y="11" width="3.6" height="7" rx="1"/><rect x="10.2" y="5.5" width="3.6" height="12.5" rx="1"/><rect x="15.4" y="14" width="3.6" height="4" rx="1"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 9.5h16"/><circle cx="16.5" cy="13.8" r="1.2"/>',
+    slide: '<rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M7 9h10M7 12.5h6"/>',
+    coins: '<circle cx="12" cy="12" r="8.5"/><path d="M15 9.2c-.6-.8-1.7-1.2-3-1.2-1.8 0-3 .9-3 2.1 0 2.8 6 1.3 6 4 0 1.2-1.2 2.1-3 2.1-1.4 0-2.5-.5-3.2-1.3"/><path d="M12 6.5v11"/>'
   };
 
   TS.icon = function (name, cls) {
@@ -167,12 +210,12 @@
   /* 자주 쓰는 도구 8개 (홈 4×2 바로가기) */
   TS.SHORTCUTS = [
     { label: '마진 계산기', tool: 'margin' },
-    { label: '광고비 ROAS', tool: 'ad-roi' },
-    { label: '키워드 조합기', tool: 'keyword-mix' },
-    { label: '블로그 글자수', tool: 'text-counter' },
-    { label: '상품명 진단', tool: 'title-check' },
-    { label: 'UTM 생성기', tool: 'utm' },
-    { label: '판매가 역산', tool: 'reverse-price' },
+    { label: '실시간 키워드', tool: 'keywords-live' },
+    { label: '상품명 금지어', tool: 'forbidden-check' },
+    { label: '정산일 계산', tool: 'settlement-calc' },
+    { label: '단어 빈도', tool: 'word-freq' },
+    { label: '카드뉴스 4:5', tool: 'cardnews-maker' },
+    { label: '부가세·소득세', tool: 'tax-calc' },
     { label: '전체 도구', all: true }
   ];
 })();

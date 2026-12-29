@@ -228,12 +228,12 @@
   function heroHTML() {
     return '<section class="hero-card" id="heroCard" aria-label="툴스냅 도구 검색">' +
       '<div class="hero-brand"><span class="hero-logo">' + LOGO_SVG + '</span><h1>툴스냅</h1></div>' +
-      '<p class="hero-sub">셀러·블로거·마케터가 매일 쓰는 실무 도구 12종</p>' +
+      '<p class="hero-sub">셀러·블로거·마케터가 매일 쓰는 실무 도구 18종</p>' +
       '<div class="hero-search" id="heroSearchCard">' +
         '<div class="mode-tabs" role="tablist" aria-label="빠른 도구 모드">' +
           '<button type="button" class="mode-tab" role="tab" data-mode="find" aria-selected="true">도구 찾기</button>' +
           '<button type="button" class="mode-tab" role="tab" data-mode="margin" aria-selected="false">마진 빠른 계산</button>' +
-          '<button type="button" class="mode-tab" role="tab" data-mode="keyword" aria-selected="false">키워드 조합</button>' +
+          '<button type="button" class="mode-tab" role="tab" data-mode="keyword" aria-selected="false">키워드 조회</button>' +
         '</div>' +
         '<form class="search-row" id="heroForm" autocomplete="off" novalidate>' +
           '<div class="search-input-wrap">' + TS.icon('search', 'ic') +
@@ -289,12 +289,12 @@
     var mode = 'find';
     var placeholders = {
       find: '도구 이름·하고 싶은 일 (예: 마진, UTM)',
-      keyword: '예) 강남, 역삼 / 피부과 / 추천, 예약',
+      keyword: '예) 캠핑의자 — 입력하면 실시간 연관검색어',
       margin: '예) 판매가 25000 원가 12000 배송비 3000'
     };
     var hints = {
-      find: '마진 · ROAS · 키워드 · 글자수 · 상품명 · 부가세 · 이미지',
-      keyword: '그룹은 / 로, 같은 그룹 단어는 쉼표(,)로 구분해요.',
+      find: '마진 · ROAS · 실시간 키워드 · 금지어 · 정산일 · 글자수 · 카드뉴스 · 부가세',
+      keyword: '네이버·구글 실시간 자동완성에서 연관검색어·롱테일 키워드를 바로 불러와요.',
       margin: '스마트스토어 영세 수수료 4.947% 기준으로 바로 계산해요.'
     };
 
@@ -331,35 +331,50 @@
       location.hash = '#/tool/' + list[0].id;
     }
 
-    function runKeywordQuick() {
+    /* 키워드 조회 — /api/autocomplete 실시간 연관검색어 */
+    var kwSeq = 0, kwTimer = null, kwCache = { q: '', data: null };
+    function runKeywordLookup() {
       var raw = input.value.trim();
-      if (!raw) { results.innerHTML = '<div class="qr-empty">키워드 단어를 입력하세요. 예: 강남, 역삼 / 피부과 / 추천, 예약</div>'; return; }
-      var segs;
-      if (/[\/|]/.test(raw)) segs = raw.split(/[\/|]/).map(function (s) { return s.trim(); }).filter(Boolean);
-      else if (raw.indexOf(',') !== -1) segs = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      else segs = raw.split(/\s+/).filter(Boolean);
-      var groups = segs.slice(0, 3).map(function (s) { return TS.kwParse(s); });
-      var a = groups[0] || [], b = groups[1] || [], c = groups[2] || [];
-      var res = TS.kwCombine(a, b, c, { space: true, includeCore: true, dedupe: true });
-      if (!res.list.length || (!b.length && !c.length)) {
-        results.innerHTML = '<div class="qr-empty">조합하려면 단어가 2개 이상 필요해요. 예: <b>강남, 역삼 / 피부과 / 예약</b></div>';
-        return;
-      }
-      var shown = res.list.slice(0, 24);
-      results.innerHTML = '<div class="qr-head"><span>키워드 조합 <b>' + res.list.length + '개</b> 생성</span><span>공백 포함 · 중복 제거</span></div>' +
-        '<div class="qr-tags">' + shown.map(function (r) { return '<span class="qr-tag">' + esc(r.term) + '</span>'; }).join('') +
-        (res.list.length > shown.length ? '<span class="qr-tag">… 외 ' + (res.list.length - shown.length) + '개</span>' : '') + '</div>' +
-        '<div class="qr-actions">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-act="copy-kw">' + TS.icon('copy') + '전체 복사</button>' +
-          '<button type="button" class="btn btn-soft btn-sm" data-act="edit-kw">' + TS.icon('layers') + '키워드 조합기에서 더 편집</button>' +
-        '</div>';
-      var copyBtn = results.querySelector('[data-act="copy-kw"]');
-      if (copyBtn) copyBtn.addEventListener('click', function () { TS.copy(res.list.map(function (r) { return r.term; }).join('\n'), res.list.length + '개 조합을 복사했어요'); });
-      var editBtn = results.querySelector('[data-act="edit-kw"]');
-      if (editBtn) editBtn.addEventListener('click', function () {
-        TS.store.set('ts:kwseed', { a: a, b: b, c: c, space: true });
-        location.hash = '#/tool/keyword-mix';
-      });
+      if (!raw) { results.innerHTML = '<div class="qr-empty">시드 키워드를 입력하세요. 예: <b>캠핑의자</b> — 네이버·구글 실시간 연관검색어를 불러와요.</div>'; return; }
+      var seq = ++kwSeq;
+      results.innerHTML = '<div class="qr-empty">네이버·구글 실시간 자동완성을 불러오는 중…</div>';
+      fetch('/api/autocomplete?q=' + encodeURIComponent(raw), { headers: { accept: 'application/json' } })
+        .then(function (res) { return res.text().then(function (t) { var d = null; try { d = JSON.parse(t); } catch (e) { } if (!res.ok || !d || !d.ok) throw new Error((d && d.error) || ('HTTP ' + res.status)); return d; }); })
+        .then(function (d) {
+          if (seq !== kwSeq) return;
+          kwCache = { q: raw, data: d };
+          var items = d.items || [];
+          if (!items.length) {
+            results.innerHTML = '<div class="qr-empty qr-error">"' + esc(raw) + '"에 대한 실시간 연관검색어가 없어요. 다른 시드 키워드를 입력해 보세요.</div>';
+            return;
+          }
+          results.innerHTML = '<div class="qr-head"><span>실시간 연관 키워드 <b>' + items.length + '개</b> · ' + esc(raw) + '</span><span>네이버 ' + d.counts.naver + ' · 구글 ' + d.counts.google + '</span></div>' +
+            '<div class="qr-tags kl-tags">' + items.slice(0, 24).map(function (it) {
+              var e = it.engines || [];
+              return '<button type="button" class="qr-tag kl-tag" data-kw="' + esc(it.keyword) + '">' + esc(it.keyword) +
+                (e.indexOf('naver') !== -1 ? '<span class="src-tag n">N</span>' : '') +
+                (e.indexOf('google') !== -1 ? '<span class="src-tag g">G</span>' : '') + '</button>';
+            }).join('') +
+            (items.length > 24 ? '<span class="qr-tag">… 외 ' + (items.length - 24) + '개</span>' : '') + '</div>' +
+            '<div class="qr-actions">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-act="copy-kw">' + TS.icon('copy') + '전체 복사</button>' +
+              '<button type="button" class="btn btn-soft btn-sm" data-act="more-kw">' + TS.icon('flame') + '급상승·연관 키워드에서 더 보기</button>' +
+            '</div>';
+          var copyBtn = results.querySelector('[data-act="copy-kw"]');
+          if (copyBtn) copyBtn.addEventListener('click', function () { TS.copy(items.map(function (it) { return it.keyword; }).join('\n'), items.length + '개 연관 키워드를 복사했어요'); });
+          var moreBtn = results.querySelector('[data-act="more-kw"]');
+          if (moreBtn) moreBtn.addEventListener('click', function () {
+            TS.store.set('ts:kwliveSeed', raw);
+            location.hash = '#/tool/keywords-live';
+          });
+          results.querySelectorAll('.kl-tag').forEach(function (b) {
+            b.addEventListener('click', function () { input.value = b.getAttribute('data-kw'); runKeywordLookup(); });
+          });
+        })
+        .catch(function (e) {
+          if (seq !== kwSeq) return;
+          results.innerHTML = '<div class="qr-empty qr-error">연관 키워드를 불러오지 못했어요: ' + esc(e.message) + '</div>';
+        });
     }
 
     function runMarginQuick() {
@@ -399,13 +414,18 @@
     }
 
     function runQuick() {
-      if (mode === 'keyword') runKeywordQuick();
+      if (mode === 'keyword') runKeywordLookup();
       else if (mode === 'margin') runMarginQuick();
     }
 
     tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); }); });
     input.addEventListener('input', function () {
       if (mode === 'find') showFind(input.value);
+      else if (mode === 'keyword') {
+        clearTimeout(kwTimer);
+        if (!input.value.trim()) { results.innerHTML = ''; return; }
+        kwTimer = setTimeout(runKeywordLookup, 320);
+      }
       else if (!input.value.trim()) results.innerHTML = '';
     });
     input.addEventListener('focus', function () { card.classList.add('is-focus'); });
@@ -565,8 +585,8 @@
 
   /* ---------- 홈 ---------- */
   function renderHome() {
-    setMeta('툴스냅 (ToolSnap) — 셀러·블로거·마케터를 위한 무료 실무 도구 12종',
-      '스마트스토어·쿠팡 마진 계산, 광고비 ROAS, 키워드 조합, 블로그 글자수, 상품명 진단, 판매가 역산, 할인 계산, UTM, 검색결과 미리보기, 부가세, 해시태그, 이미지 리사이즈까지. 설치·로그인 없이 브라우저에서 바로 쓰는 무료 실무 도구 12종.');
+    setMeta('툴스냅 (ToolSnap) — 셀러·블로거·마케터를 위한 무료 실무 도구 18종',
+      '스마트스토어·쿠팡 마진 계산, 광고비 ROAS, 실시간 급상승·연관 키워드, 상품명 금지어 점검, 단어 빈도 분석, 정산일 계산, 카드뉴스 4:5, 부가세·종합소득세, 블로그 글자수, UTM, 이미지 리사이즈까지. 설치·로그인 없이 브라우저에서 바로 쓰는 무료 실무 도구 18종.');
 
     app.innerHTML = heroHTML() +
       '<div class="home-grid">' + quickCalcHTML() + exploreCardHTML() + '</div>' +
@@ -612,7 +632,7 @@
   /* ---------- 계산기 탭 페이지 ---------- */
   function renderCalcPage() {
     setMeta('빠른 계산기 — 툴스냅', '마진·수수료 계산과 광고비 ROAS 계산을 브라우저에서 바로. 판매가 역산, 할인율, 부가세 계산기까지.');
-    var others = ['reverse-price', 'discount', 'vat'];
+    var others = ['settlement-calc', 'tax-calc', 'reverse-price', 'discount', 'vat'];
     app.innerHTML =
       '<header class="page-head"><h1>계산기</h1><p>숫자만 넣으면 바로 계산되는 실무 계산기예요.</p></header>' +
       quickCalcHTML() +

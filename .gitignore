@@ -1,7 +1,8 @@
-dist/
-shots-local/
-node_modules/
-scripts/verify-result.json
 .DS_Store
-scripts/*.log
+.tmp/
 .wrangler/
+dist/
+node_modules/
+scripts/*.log
+scripts/verify-result.json
+shots-local/

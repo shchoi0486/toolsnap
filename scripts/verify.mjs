@@ -65,7 +65,9 @@ check('바로가기 8개(4×2)', (await page.locator('.shortcuts .shortcut').cou
 check('업무별 도구 리스트 5개', (await page.locator('#homeToolList .tool-row').count()) === 5);
 check('빠른 계산기 독립 카드', await page.locator('#quickCalc').isVisible());
 check('시리즈스냅 스포트라이트 패밀리 4개', (await page.locator('#familySpotlight .spot-row').count()) === 4);
-check('추천 동선 3줄', (await page.locator('#familySpotlight .flow-row').count()) === 3);
+check('추천 동선 4줄', (await page.locator('#familySpotlight .flow-row').count()) === 4);
+check('히어로 문구 18종', norm(await page.locator('.hero-sub').innerText()).includes('18종'), await page.locator('.hero-sub').innerText());
+check('히어로 3모드 = 도구 찾기·마진 빠른 계산·키워드 조회', norm(await page.locator('.mode-tabs').innerText()).replace(/\s+/g, ' ') === '도구 찾기 마진 빠른 계산 키워드 조회', await page.locator('.mode-tabs').innerText());
 const footTxt = norm(await page.locator('.site-footer').innerText());
 check('푸터에 시리즈스냅(SeriesSnap)·이메일만', /시리즈스냅\(SeriesSnap\)/.test(footTxt) && footTxt.includes('seriessnap.co@gmail.com') && !/010-|사업자|주소|전화/.test(footTxt), footTxt);
 check('홈에 스폰서·패밀리 카드 구형 클래스 없음', (await page.locator('.sponsor-card, .family-grid, .tool-card').count()) === 0);
@@ -77,14 +79,14 @@ check('홈 탭: 셀러 5개', (await homeRows()) === 5, String(await homeRows())
 await page.click('#homeCatTabs .cat-tab[data-cat="blog"]');
 check('홈 탭: 블로그 5개', (await homeRows()) === 5, String(await homeRows()));
 await page.click('#homeCatTabs .cat-tab[data-cat="ads"]');
-check('홈 탭: 광고 3개', (await homeRows()) === 3, String(await homeRows()));
+check('홈 탭: 광고 4개', (await homeRows()) === 4, String(await homeRows()));
 await page.click('#homeCatTabs .cat-tab[data-cat="util"]');
-check('홈 탭: 유틸 1개', (await homeRows()) === 1, String(await homeRows()));
+check('홈 탭: 유틸 2개', (await homeRows()) === 2, String(await homeRows()));
 await page.click('#homeCatTabs .cat-tab[data-cat="all"]');
 check('홈 탭: 전체 5개(미리보기)', (await homeRows()) === 5, String(await homeRows()));
-await page.fill('#exploreSearch', '부가세');
+await page.fill('#exploreSearch', 'vat');
 await sleep(120);
-check('업무별 도구 검색 "부가세"', (await homeRows()) >= 1 && (await page.locator('#homeToolList .tool-row').first().getAttribute('data-tool-row')) === 'vat', String(await homeRows()));
+check('업무별 도구 검색 "vat"', (await homeRows()) >= 1 && (await page.locator('#homeToolList .tool-row').first().getAttribute('data-tool-row')) === 'vat', String(await homeRows()));
 await page.fill('#exploreSearch', '');
 await page.dispatchEvent('#exploreSearch', 'input');
 await sleep(80);
@@ -117,20 +119,23 @@ await page.press('#heroInput', 'Enter');
 await page.waitForSelector('#mg-price');
 check('히어로 Enter → 마진 도구 이동', (await text('h1')).includes('오픈마켓 마진'), await text('h1'));
 
-// 히어로: 빠른 키워드 조합
+// 히어로: 키워드 조회 (/api/autocomplete 실시간 연관검색어)
 await go('');
 await page.click('.mode-tab[data-mode="keyword"]');
-await page.fill('#heroInput', '강남, 역삼 / 피부과 / 추천, 예약');
+await page.fill('#heroInput', '캠핑의자');
 await page.click('#heroRun');
-await sleep(150);
-const kwTags = await page.locator('#heroResults .qr-tag').count();
+await page.waitForSelector('#heroResults .kl-tag', { timeout: 15000 }).catch(() => { });
+const kwTags = await page.locator('#heroResults .kl-tag').count();
 const kwHead = norm(await page.locator('#heroResults .qr-head').innerText());
-check('히어로 빠른 키워드 조합 6개', kwTags === 6 && kwHead.includes('6개'), `tags=${kwTags} head=${kwHead}`);
-check('키워드 조합 결과 내용', norm(await page.locator('#heroResults').innerText()).includes('강남 피부과 추천'), '');
-await page.click('#heroResults [data-act="edit-kw"]');
-await page.waitForSelector('#kw-a');
-check('키워드 조합기로 시드 전달', (await val('#kw-a')) === '강남, 역삼' && (await val('#kw-c')) === '추천, 예약', `${await val('#kw-a')} | ${await val('#kw-c')}`);
-check('시드 반영 조합 6개', norm(await text('#kw-count')).includes('6개'), await text('#kw-count'));
+check('히어로 키워드 조회 실시간 연관키워드 10개 이상', kwTags >= 10 && kwHead.includes('실시간 연관 키워드'), `tags=${kwTags} head=${kwHead}`);
+check('히어로 키워드 결과에 네이버·구글 엔진 표시', kwHead.includes('네이버') && kwHead.includes('구글'), kwHead);
+await page.click('#heroResults [data-act="more-kw"]');
+await page.waitForSelector('#kl-q');
+await sleep(600);
+await page.waitForSelector('#kl-tags .kl-tag', { timeout: 15000 }).catch(() => { });
+check('핫 키워드 도구로 시드 전달·자동 조회', (await val('#kl-q')) === '캠핑의자' && (await page.locator('#kl-tags .kl-tag').count()) >= 10, await val('#kl-q'));
+await page.waitForSelector('#kl-trends .trend-row', { timeout: 15000 }).catch(() => { });
+check('급상승 검색어·이슈 20건 이상', (await page.locator('#kl-trends .trend-row').count()) >= 20, String(await page.locator('#kl-trends .trend-row').count()));
 
 // 히어로: 빠른 마진 계산
 await go('');
@@ -167,7 +172,7 @@ await sleep(120);
 check('모달 Enter → 도구 이동·모달 닫힘', (await page.locator('#searchModal').isHidden()) && (await text('h1')).includes('글자수'), await text('h1'));
 
 await go('#/tools');
-check('전체 도구 페이지 리스트 12개', (await page.locator('#toolsPageGrid .tool-row').count()) === 12 && (await text('h1')) === '전체 도구');
+check('전체 도구 페이지 리스트 18개', (await page.locator('#toolsPageGrid .tool-row').count()) === 18 && (await text('h1')) === '전체 도구');
 check('전체 도구 페이지 카테고리 아이콘 탭 5개', (await page.locator('#toolsCatTabs .cat-tab').count()) === 5);
 await page.fill('#toolsSearch', 'utm');
 await sleep(120);
@@ -175,12 +180,12 @@ check('전체 도구 검색 "utm"', (await page.locator('#toolsPageGrid .tool-ro
 await page.click('a.cat-tab[href="#/tools/seller"]');
 await page.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
 await sleep(150);
-check('셀러 카테고리 페이지 5개', (await page.locator('#toolsPageGrid .tool-row').count()) === 5 && (await text('h1')) === '스마트스토어·쿠팡', await text('h1'));
+check('셀러 카테고리 페이지 9개', (await page.locator('#toolsPageGrid .tool-row').count()) === 9 && (await text('h1')) === '스마트스토어·쿠팡', await text('h1'));
 
 await go('#/calc');
-check('계산기 탭 페이지', (await text('h1')) === '계산기' && (await page.locator('#quickCalc').isVisible()) && (await page.locator('#moreCalcs .tool-row').count()) === 3);
+check('계산기 탭 페이지', (await text('h1')) === '계산기' && (await page.locator('#quickCalc').isVisible()) && (await page.locator('#moreCalcs .tool-row').count()) === 5);
 await go('#/family');
-check('패밀리 탭 페이지', (await text('h1')) === '시리즈스냅 패밀리' && (await page.locator('.family-row').count()) === 4 && (await page.locator('#flowCard .flow-row').count()) === 3);
+check('패밀리 탭 페이지', (await text('h1')) === '시리즈스냅 패밀리' && (await page.locator('.family-row').count()) === 4 && (await page.locator('#flowCard .flow-row').count()) === 4);
 check('패밀리 문의 메일 링크', (await page.locator('.contact-card a[href^="mailto:seriessnap.co@gmail.com"]').count()) >= 1);
 await go('#/tool/does-not-exist');
 check('없는 도구 → 안내 화면', norm(await page.locator('#app').innerText()).includes('찾을 수 없어요'));
@@ -438,6 +443,165 @@ await sleep(150);
 check('이미지 도구 초기화', (await text('#ir-badge')) === '이미지 대기' && (await page.locator('#ir-download').isDisabled()));
 
 /* =========================================================
+   C-2. 신규 도구 6종 + Pages Functions API
+   ========================================================= */
+console.log('\n[API · Pages Functions]');
+{
+  const r1 = await fetch(BASE + '/api/trends');
+  const j1 = await r1.json().catch(() => null);
+  check('/api/trends HTTP 200 JSON', r1.status === 200 && !!j1 && j1.ok === true, `status=${r1.status}`);
+  check('/api/trends 급상승·이슈 20~30건', !!j1 && j1.items.length >= 20 && j1.items.length <= 30 && j1.counts.trends >= 1 && j1.counts.news >= 1, j1 ? JSON.stringify(j1.counts) : '');
+  check('/api/trends 항목 필드(제목·출처·분류)', !!j1 && j1.items.every((x) => x.title && x.source && x.category), j1 ? JSON.stringify(j1.items[0]) : '');
+  const r2 = await fetch(BASE + '/api/autocomplete?q=' + encodeURIComponent('캠핑의자'));
+  const j2 = await r2.json().catch(() => null);
+  check('/api/autocomplete HTTP 200 JSON', r2.status === 200 && !!j2 && j2.ok === true, `status=${r2.status}`);
+  check('/api/autocomplete 연관키워드 10~30개', !!j2 && j2.items.length >= 10 && j2.items.length <= 30 && j2.items.every((x) => x.keyword && Array.isArray(x.engines) && x.engines.length), j2 ? `total=${j2.total} n=${j2.counts.naver} g=${j2.counts.google}` : '');
+  check('/api/autocomplete 키워드에 캠핑의자 포함', !!j2 && j2.keywords.some((k) => k.includes('캠핑의자')), j2 ? j2.keywords.slice(0, 5).join(', ') : '');
+  const r3 = await fetch(BASE + '/api/autocomplete');
+  check('/api/autocomplete q 없으면 400', r3.status === 400);
+  const r4 = await fetch(BASE + '/api/naver-status');
+  const j4 = await r4.json().catch(() => null);
+  check('/api/naver-status HTTP 200 (키 상태)', r4.status === 200 && !!j4 && j4.ok === true && !!j4.configured);
+  const r5 = await fetch(BASE + '/api/naver-rank?q=' + encodeURIComponent('캠핑의자'));
+  const j5 = await r5.json().catch(() => null);
+  check('/api/naver-rank 키 없을 때 가짜 수치 없이 configured:false', r5.status === 200 && !!j5 && (j5.configured ? j5.ok === true : (j5.ok === false && j5.error === 'NAVER_AD_KEY_MISSING')), j5 ? JSON.stringify(j5).slice(0, 160) : '');
+  const r6 = await fetch(BASE + '/api/naver-search?q=' + encodeURIComponent('캠핑의자'));
+  const j6 = await r6.json().catch(() => null);
+  check('/api/naver-search 키 없을 때 가짜 순위 없이 configured:false', r6.status === 200 && !!j6 && (j6.configured ? j6.ok === true : (j6.ok === false && j6.error === 'NAVER_OPENAPI_KEY_MISSING')), j6 ? JSON.stringify(j6).slice(0, 160) : '');
+}
+
+console.log('\n[13] 실시간 급상승·연관 키워드 찾기');
+await go('#/tool/keywords-live');
+await page.waitForSelector('#kl-trends .trend-row', { timeout: 20000 });
+const trCount = await page.locator('#kl-trends .trend-row').count();
+check('급상승 검색어·이슈 리스트 20건 이상', trCount >= 20, String(trCount));
+check('트렌드 출처·분류 메타 표시', /실시간 · \d{4}-\d{2}-\d{2}/.test(norm(await text('#kl-trend-meta'))), await text('#kl-trend-meta'));
+await page.fill('#kl-q', '캠핑의자');
+await page.click('#kl-run');
+await page.waitForSelector('#kl-tags .kl-tag', { timeout: 15000 });
+const klCount = await page.locator('#kl-tags .kl-tag').count();
+const klSum = norm(await text('#kl-summary'));
+check('실시간 연관 키워드 10개 이상', klCount >= 10, String(klCount));
+check('요약에 네이버·구글 건수', klSum.includes('네이버') && klSum.includes('구글') && klSum.includes('캠핑의자'), klSum);
+check('네이버 키 미연동 활성화 안내', norm(await page.locator('#kl-naver-box').innerText()).includes('네이버 API 키 연동 시 활성화') && (await text('#kl-naver-badge')) === '키 미연동', await text('#kl-naver-badge'));
+check('엔진 배지 N/G 표시', (await page.locator('#kl-tags .src-tag.n').count()) >= 1 || (await page.locator('#kl-tags .src-tag.g').count()) >= 1);
+await checkCopy('#kl-copy', '캠핑의자', '연관 키워드 전체 복사');
+const [dlKl] = await Promise.all([page.waitForEvent('download'), page.click('#kl-csv')]);
+const klCsvPath = await dlKl.path();
+const klCsv = fs.readFileSync(klCsvPath, 'utf8');
+check('연관 키워드 CSV 저장', /toolsnap-live-keywords-\d{8}\.csv$/.test(dlKl.suggestedFilename()) && klCsv.includes('캠핑의자') && klCsv.includes('순위'), dlKl.suggestedFilename());
+const firstTrendQ = await page.locator('#kl-trends .trend-row').first().getAttribute('data-q');
+await page.locator('#kl-trends .trend-row').first().click();
+await sleep(400);
+await page.waitForSelector('#kl-tags .kl-tag', { timeout: 15000 }).catch(() => { });
+check('급상승 항목 클릭 → 그 키워드 조회', (await val('#kl-q')) === firstTrendQ, firstTrendQ);
+await page.fill('#kl-q', '캠핑의자');
+await page.click('#kl-run');
+await page.waitForSelector('#kl-tags .kl-tag', { timeout: 15000 });
+await page.click('#kl-mix');
+await page.waitForSelector('#kw-a');
+check('키워드 조합기로 보내기(시드 전달)', (await val('#kw-b')) === '캠핑의자' && (await val('#kw-a')).length > 0, await val('#kw-b'));
+
+console.log('\n[14] 상품명 금지어·과장광고 점검기');
+await go('#/tool/forbidden-check');
+const fcMarks = await page.locator('#fc-preview mark').count();
+check('기본 예시 하이라이트 5개 이상', fcMarks >= 5, String(fcMarks));
+const fcChecksTxt = norm(await page.locator('#fc-checks').innerText());
+check('분류별 진단(일반 과장·화장품 오인)', fcChecksTxt.includes('일반 과장') && fcChecksTxt.includes('화장품'), fcChecksTxt.slice(0, 160));
+check('수정안 제시', (await text('#fc-suggest-text')).includes('트러블 케어'), await text('#fc-suggest-text'));
+await page.fill('#fc-text', '무선 블루투스 이어폰 USB-C 충전');
+await sleep(120);
+check('깨끗한 상품명 → 통과', norm(await text('#fc-badge')).includes('통과'), await text('#fc-badge'));
+await page.fill('#fc-text', '완치 특효 최고 100% 최저가 보장!!');
+await sleep(120);
+check('금지어 포함 → 개선 필요', norm(await text('#fc-badge')).includes('개선 필요') && (await page.locator('#fc-preview mark').count()) >= 5, await text('#fc-badge'));
+await page.click('#fc-apply');
+await sleep(120);
+check('수정안 적용 → 입력 대체', !(await val('#fc-text')).includes('최저가 보장') && !(await val('#fc-text')).includes('100%'), await val('#fc-text'));
+await checkCopy('#fc-copy', '상품명 금지어', '금지어 진단 결과 복사');
+
+console.log('\n[15] 상품명·리뷰 단어 빈도 분석기');
+await go('#/tool/word-freq');
+const wfTopRows = await page.locator('#wf-top .density-row').count();
+const wfTags = await page.locator('#wf-bigrams .kl-tag').count();
+check('단어 TOP 30 리스트', wfTopRows >= 10 && wfTopRows <= 30, String(wfTopRows));
+check('2어절 조합 TOP 리스트', wfTags >= 3, String(wfTags));
+const wfFirst = norm(await page.locator('#wf-top .density-row').first().innerText());
+check('최빈 단어 = 캠핑의자 8회', wfFirst.includes('캠핑의자') && wfFirst.includes('8회'), wfFirst);
+await page.fill('#wf-stop', '캠핑의자');
+await sleep(120);
+check('제외어 필터 적용 → 캠핑의자 제외', !norm(await page.locator('#wf-top').innerText()).includes('캠핑의자'), norm(await page.locator('#wf-top').innerText()).slice(0, 60));
+await page.fill('#wf-stop', '배송, 빠르다, 정말, 너무, 진짜, 좋아요, 있어요');
+await sleep(120);
+const [dlWf] = await Promise.all([page.waitForEvent('download'), page.click('#wf-csv')]);
+const wfCsv = fs.readFileSync(await dlWf.path(), 'utf8');
+check('단어 빈도 CSV 저장(1어절·2어절)', /toolsnap-wordfreq-\d{8}\.csv$/.test(dlWf.suggestedFilename()) && wfCsv.includes('1어절') && wfCsv.includes('2어절') && wfCsv.includes('캠핑의자'), dlWf.suggestedFilename());
+await checkCopy('#wf-copy', '캠핑의자', '추천 키워드 복사');
+
+console.log('\n[16] 오픈마켓 정산일·입금 계산기');
+await go('#/tool/settlement-calc');
+await page.selectOption('#sc-channel', 'smart');
+await page.fill('#sc-date', '2026-12-31');
+await sleep(150);
+check('스마트스토어 12/31 구매확정 → 1/4(월)', (await text('#sc-big-date')) === '2027년 1월 4일 (월)', await text('#sc-big-date'));
+check('건너뛴 공휴일 신정 표시', norm(await text('#sc-holidays')).includes('신정') && norm(await text('#sc-holidays')).includes('2027-01-01'), await text('#sc-holidays'));
+check('예상 수수료·정산액 (30,000 · 4.947%)', (await text('#sc-kv-fee')) === '−1,484원' && (await text('#sc-kv-net')) === '28,516원', `${await text('#sc-kv-fee')} / ${await text('#sc-kv-net')}`);
+await page.selectOption('#sc-channel', 'coupang_week');
+await page.fill('#sc-date', '2026-12-29');
+await sleep(150);
+const cpTxt = norm(await page.locator('#sc-results').innerText());
+check('쿠팡 주정산 1차 70% · 2차 30% 분리 표시', (await page.locator('.sc-split').count()) === 2 && cpTxt.includes('1차 정산 (70%)') && cpTxt.includes('2차 정산 (30%)') && cpTxt.includes('2027년 1월 22일') && cpTxt.includes('2027년 2월 1일'), cpTxt.slice(0, 200));
+await page.selectOption('#sc-channel', 'ohou');
+await page.fill('#sc-date', '2026-12-24');
+await sleep(150);
+check('오늘의집 12/24 구매확정 → 12/29(화)', (await text('#sc-big-date')) === '2026년 12월 29일 (화)', await text('#sc-big-date'));
+await page.selectOption('#sc-channel', 'smart');
+await page.fill('#sc-date', '2026-12-31');
+await sleep(120);
+await page.click('#sc-mode .seg-btn[data-mode="delivered"]');
+await sleep(150);
+check('배송완료일 → 자동구매확정(+8일) 반영', norm(await text('#sc-big-sub')).includes('2027-01-08') && (await text('#sc-big-date')) === '2027년 1월 11일 (월)', `${await text('#sc-big-date')} | ${await text('#sc-big-sub')}`);
+await checkCopy('#sc-copy', '정산일 계산', '정산일 결과 복사');
+
+console.log('\n[17] 블로그·SNS 카드뉴스 4:5 이미지 생성기');
+await go('#/tool/cardnews-maker');
+await sleep(700);
+const cnInfo = await page.evaluate(() => {
+  const c = document.getElementById('cn-canvas');
+  const d = c.getContext('2d').getImageData(8, 8, 1, 1).data;
+  return { w: c.width, h: c.height, px: Array.from(d), cssW: Math.round(c.getBoundingClientRect().width) };
+});
+check('캔버스 1080×1350 (4:5)', cnInfo.w === 1080 && cnInfo.h === 1350);
+check('프리셋 스냅 레드 상단바 렌더', cnInfo.px[0] === 217 && cnInfo.px[1] === 45 && cnInfo.px[2] === 32, JSON.stringify(cnInfo.px));
+await page.click('#cn-palette .seg-btn[data-pal="ink"]');
+await sleep(200);
+const inkPx = await page.evaluate(() => Array.from(document.getElementById('cn-canvas').getContext('2d').getImageData(8, 8, 1, 1).data));
+check('블랙·옐로 프리셋 전환', inkPx[0] === 250 && inkPx[1] === 204 && inkPx[2] === 21, JSON.stringify(inkPx));
+await page.click('#cn-palette .seg-btn[data-pal="snap"]');
+await page.click('#cn-example');
+await sleep(250);
+check('예시 문구 적용', (await val('#cn-title')).includes('금지어'), await val('#cn-title'));
+await page.fill('#cn-title', '아주 긴 제목이 들어왔을 때 글자 크기가 자동으로 줄어들면서 세 줄 안에 들어가는지 확인하는 테스트 제목입니다 정말 깁니다');
+await sleep(300);
+check('긴 제목 자동 맞춤(축소)', /글자 맞춤 (\d+)%/.test(await text('#cn-meta')) && parseInt((await text('#cn-meta')).match(/글자 맞춤 (\d+)%/)[1], 10) < 140, await text('#cn-meta'));
+const [dlCn] = await Promise.all([page.waitForEvent('download'), page.click('#cn-download')]);
+const cnPath = await dlCn.path();
+const cnSize = fs.statSync(cnPath).size;
+check('PNG 다운로드(1080×1350, 20KB 이상)', /^cardnews-\d{8}\.png$/.test(dlCn.suggestedFilename()) && cnSize > 20000, `${dlCn.suggestedFilename()} ${cnSize}B`);
+
+console.log('\n[18] 셀러 부가세·종합소득세 간편 계산기');
+await go('#/tool/tax-calc');
+check('일반과세 기본: 부가세 600만 · 종합소득세 5,715,000 · 지방세 571,500', (await text('#tx-vat')) === '6,000,000원' && (await text('#tx-income')) === '5,715,000원' && (await text('#tx-local')) === '571,500원' && (await text('#tx-total')) === '12,286,500원', `${await text('#tx-vat')} / ${await text('#tx-income')} / ${await text('#tx-total')}`);
+check('적용 세율 15% 구간', norm(await text('#tx-rate')).includes('15%'), await text('#tx-rate'));
+await page.click('#tx-type .seg-btn[data-type="simple"]');
+await sleep(150);
+check('간이과세 15% → 부가세 1,980,000원', (await text('#tx-vat')) === '1,980,000원' && norm(await text('#tx-badge')).includes('간이과세'), await text('#tx-vat'));
+await page.selectOption('#tx-va', '30');
+await sleep(120);
+check('간이과세 부가가치율 30% → 부가세 3,960,000원', (await text('#tx-vat')) === '3,960,000원', await text('#tx-vat'));
+await checkCopy('#tx-copy', '부가세', '부가세·소득세 결과 복사');
+
+/* =========================================================
    D. 스크린샷 & 모바일 검증
    ========================================================= */
 console.log('\n[스크린샷 · 모바일]');
@@ -448,6 +612,16 @@ await page.screenshot({ path: path.join(SHOTS, '01-home-desktop.png'), fullPage:
 await go('#/tool/margin');
 await sleep(300);
 await page.screenshot({ path: path.join(SHOTS, '03-margin-tool.png'), fullPage: true });
+await go('#/tool/cardnews-maker');
+await sleep(700);
+const cnShotPath = path.join(SHOTS, '04-cardnews-sample.png');
+await page.locator('#cn-canvas').evaluate((c) => { window.__cnData = c.toDataURL('image/png'); });
+const cnDataUrl = await page.evaluate(() => window.__cnData || '');
+if (cnDataUrl.startsWith('data:image/png;base64,')) fs.writeFileSync(cnShotPath, Buffer.from(cnDataUrl.split(',')[1], 'base64'));
+check('카드뉴스 샘플 PNG 저장', fs.existsSync(cnShotPath) && fs.statSync(cnShotPath).size > 20000, cnShotPath);
+await go('#/tool/settlement-calc');
+await sleep(300);
+await page.screenshot({ path: path.join(SHOTS, '05-settlement-tool.png'), fullPage: true });
 
 const mctx = await browser.newContext({
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR',
@@ -521,12 +695,12 @@ await mpage.screenshot({ path: path.join(SHOTS, 'm06-calc-tab.png') });
 await mpage.click('.bottom-nav a[data-tab="tools"]');
 await mpage.waitForSelector('#toolsPageGrid .tool-row');
 await sleep(200);
-check('하단 탭 → 카테고리 12개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 12 && (await mpage.locator('h1').first().innerText()) === '전체 도구');
+check('하단 탭 → 카테고리 18개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 18 && (await mpage.locator('h1').first().innerText()) === '전체 도구');
 await mpage.screenshot({ path: path.join(SHOTS, 'm07-tools-tab.png') });
 await mpage.click('a.cat-tab[data-cat="seller"]');
 await mpage.waitForSelector('h1:has-text("스마트스토어·쿠팡")');
 await sleep(200);
-check('모바일 카테고리 → 셀러 5개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 5);
+check('모바일 카테고리 → 셀러 9개', (await mpage.locator('#toolsPageGrid .tool-row').count()) === 9);
 
 await mpage.click('.bottom-nav a[data-tab="family"]');
 await mpage.waitForSelector('.family-row');
@@ -564,6 +738,63 @@ await mpage.waitForSelector('#ir-badge:has-text("변환 완료")', { timeout: 10
 check('모바일 이미지 도구 동작', (await mpage.locator('#ir-badge').innerText()).includes('변환 완료'));
 const mOverflow3 = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 check('모바일 이미지 도구 가로 넘침 없음', mOverflow3 <= 1, `overflow=${mOverflow3}px`);
+
+// 모바일 신규 도구 6종
+await mpage.goto(BASE + '/#/tool/keywords-live', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#kl-trends .trend-row', { timeout: 20000 });
+await mpage.fill('#kl-q', '캠핑의자');
+await mpage.click('#kl-run');
+await mpage.waitForSelector('#kl-tags .kl-tag', { timeout: 15000 });
+await sleep(200);
+check('모바일 실시간 키워드 동작', (await mpage.locator('#kl-tags .kl-tag').count()) >= 10 && (await mpage.locator('#kl-trends .trend-row').count()) >= 20);
+const mOvKl = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 실시간 키워드 가로 넘침 없음', mOvKl <= 1, `overflow=${mOvKl}px`);
+await mpage.evaluate(() => window.scrollTo(0, 0));
+await sleep(200);
+await mpage.screenshot({ path: path.join(SHOTS, 'm10-tool-keywords-live.png') });
+
+await mpage.goto(BASE + '/#/tool/forbidden-check', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#fc-preview mark');
+await sleep(150);
+check('모바일 금지어 점검 동작', (await mpage.locator('#fc-preview mark').count()) >= 5 && (await mpage.locator('#fc-badge').innerText()).includes('개선 필요'));
+const mOvFc = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 금지어 점검 가로 넘침 없음', mOvFc <= 1, `overflow=${mOvFc}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm11-tool-forbidden-check.png') });
+
+await mpage.goto(BASE + '/#/tool/word-freq', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#wf-top .density-row');
+await sleep(150);
+check('모바일 단어 빈도 동작', (await mpage.locator('#wf-top .density-row').count()) >= 10);
+const mOvWf = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 단어 빈도 가로 넘침 없음', mOvWf <= 1, `overflow=${mOvWf}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm12-tool-word-freq.png') });
+
+await mpage.goto(BASE + '/#/tool/settlement-calc', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#sc-big-date');
+await mpage.selectOption('#sc-channel', 'coupang_week');
+await mpage.fill('#sc-date', '2026-12-29');
+await sleep(200);
+check('모바일 정산일 계산 동작', (await mpage.locator('.sc-split').count()) === 2);
+const mOvSc = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 정산일 계산 가로 넘침 없음', mOvSc <= 1, `overflow=${mOvSc}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm13-tool-settlement.png') });
+
+await mpage.goto(BASE + '/#/tool/cardnews-maker', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#cn-canvas');
+await sleep(700);
+const mCn = await mpage.evaluate(() => { const c = document.getElementById('cn-canvas'); return { w: c.width, h: c.height, cssW: Math.round(c.getBoundingClientRect().width) }; });
+check('모바일 카드뉴스 캔버스 4:5 렌더', mCn.w === 1080 && mCn.h === 1350 && mCn.cssW <= 360 && mCn.cssW > 200, JSON.stringify(mCn));
+const mOvCn = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 카드뉴스 가로 넘침 없음', mOvCn <= 1, `overflow=${mOvCn}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm14-tool-cardnews.png') });
+
+await mpage.goto(BASE + '/#/tool/tax-calc', { waitUntil: 'domcontentloaded' });
+await mpage.waitForSelector('#tx-total');
+await sleep(150);
+check('모바일 부가세·소득세 계산 동작', (await mpage.locator('#tx-total').innerText()) === '12,286,500원');
+const mOvTx = await mpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+check('모바일 세금 계산 가로 넘침 없음', mOvTx <= 1, `overflow=${mOvTx}px`);
+await mpage.screenshot({ path: path.join(SHOTS, 'm15-tool-tax-calc.png') });
 
 /* =========================================================
    E. 결과
